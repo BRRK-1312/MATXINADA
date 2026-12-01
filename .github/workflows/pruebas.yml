@@ -1,0 +1,23 @@
+# Pasa las pruebas de regresión (partidas, repeticiones exactas, táctil, primera jornada) en cada pull request.
+name: Pruebas
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+jobs:
+  pruebas:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - run: npm install --no-audit --no-fund
+      - run: npx playwright install --with-deps chromium
+      - name: Comprobar que dist/ está al día
+        run: |
+          node build.js
+          git diff --exit-code dist/ || (echo "dist/matxinada.html no coincide con src/: ejecuta node build.js y súbelo" && exit 1)
+      - run: npm test
