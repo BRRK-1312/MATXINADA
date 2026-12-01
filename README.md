@@ -4,6 +4,10 @@ Estrategia urbana en tiempo real con pausa táctica: revuelta contra policía en
 
 **Para jugar:** [brrk-1312.github.io/MATXINADA](https://brrk-1312.github.io/MATXINADA/), o descarga [`dist/matxinada.html`](dist/matxinada.html) y ábrelo en el navegador.
 
+**Instalarlo:** desde la página publicada, el navegador ofrece «Instalar aplicación» (en el móvil, «Añadir a la pantalla de inicio»). Después funciona también sin conexión.
+
+**¿Has jugado?** Al acabar una partida, pulsa «Dejar un comentario»: copia un resumen de la partida y abre el [formulario de comentarios](https://github.com/BRRK-1312/MATXINADA/issues/new?template=comentarios.yml).
+
 ## Estructura
 
 ```
@@ -14,6 +18,8 @@ build.js            genera dist/matxinada.html (el juego para distribuir; se gua
                     para que se pueda descargar y jugar sin construir nada)
 tests/              pruebas automáticas (Playwright)
 tools/parche.py     sustituciones exactas sobre src/ para cambios rápidos
+tools/iconos.js     genera los iconos de web/ a partir del logotipo
+web/                manifiesto, service worker e iconos de la versión instalable (se publican junto al juego)
 ```
 
 Los módulos comparten el ámbito global: son trozos del mismo script, no módulos ES. El orden importa solo en lo que se ejecuta al cargar (por ejemplo, `Object.assign(MISSIONS, …)` va después de definir `MISSIONS`). Para añadir algo entre dos archivos, usa un nombre intermedio (`50b-…`, `50c-…`).

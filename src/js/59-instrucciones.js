@@ -385,6 +385,8 @@ es: `<h1>MATXINADA · Instrucciones</h1>
 <p>Algunas ventanas tienen a alguien grabando con el móvil (un destello blanco). Lo que pasa delante pesa un 40 % más en la opinión pública.</p>
 <h2>Campaña de ciudad: decisiones y personajes</h2>
 <p>Entre un día y otro hay que tomar dos decisiones (pagar fianzas o comprar material, ir a la reunión del Ayuntamiento o dar plantón, horas extra, rueda de prensa…). Lo que elijas cambia cómo empieza el día siguiente. Los personajes ganan rasgos según lo que pase: una portavoz que gana sin caer se vuelve <b>carismática</b> (la asamblea le hace más caso), la fotógrafa que capta un escándalo queda <b>premiada</b>, la abogada que saca a muchos detenidos se vuelve <b>implacable</b>, y el comisario puede acabar <b>condecorado</b> o <b>cuestionado</b>. Al final de cada partida y de la campaña hay un epílogo: qué pasó después.</p>
+<h2>Instalar y comentar</h2>
+<p>En la página publicada, el navegador ofrece <b>Instalar aplicación</b> (en el móvil, «Añadir a la pantalla de inicio»); después el juego funciona también sin conexión. Al acabar una partida, <b>Dejar un comentario</b> copia un resumen de la partida y abre el formulario de comentarios: pégalo y cuéntanos qué te ha parecido.</p>
 <h2>Compartir repeticiones con un enlace</h2>
 <p>Al acabar una partida en el mapa generado, <b>Copiar enlace de la repetición</b> (en la pantalla final, o en Más modos → Repeticiones) copia una dirección que contiene la partida entera, comprimida. Quien la abra ve la repetición en su navegador, sin servidor de por medio. Las partidas en mapas reales no caben en un enlace: para esas está «Descargar».</p>
 <h2>Momentos destacados y música</h2>
@@ -807,6 +809,8 @@ eu: `<h1>MATXINADA · Argibideak</h1>
 <p>Leiho batzuetan norbait mugikorrarekin grabatzen ari da (distira zuria). Aurrean gertatzen denak % 40 gehiago balio du iritzi publikoan.</p>
 <h2>Hiriko kanpaina: erabakiak eta pertsonaiak</h2>
 <p>Egun batetik bestera bi erabaki hartu behar dira (fidantzak ordaindu edo materiala erosi, Udalaren bilerara joan edo plantoia, aparteko orduak, prentsaurrekoa…). Aukeratzen duzunak hurrengo eguneko hasiera aldatzen du. Pertsonaiek ezaugarriak irabazten dituzte: erori gabe irabazten duen bozeramailea <b>karismatikoa</b> bihurtzen da, eskandalu bat harrapatzen duen argazkilaria <b>saritua</b>, atxilotu asko ateratzen dituen abokatua <b>gupidagabea</b>, eta komisarioa <b>dominaduna</b> edo <b>zalantzan</b> gera daiteke. Partida eta kanpaina bakoitzaren amaieran epilogoa dago: zer gertatu zen gero.</p>
+<h2>Instalatu eta iruzkindu</h2>
+<p>Argitaratutako orrian, nabigatzaileak <b>Aplikazioa instalatu</b> eskaintzen du (mugikorrean, «Hasierako pantailan gehitu»); ondoren jokoak konexiorik gabe ere funtzionatzen du. Partida bat amaitzean, <b>Dejar un comentario</b> botoiak partidaren laburpena kopiatzen du eta iruzkinen inprimakia irekitzen du: itsatsi eta kontaiguzu zer iruditu zaizun.</p>
 <h2>Errepikapenak esteka batekin partekatu</h2>
 <p>Sortutako mapako partida bat amaitzean, <b>Copiar enlace de la repetición</b> botoiak (amaierako pantailan edo Más modos → Repeticiones atalean) partida osoa konprimituta duen helbide bat kopiatzen du. Irekitzen duenak errepikapena ikusten du bere nabigatzailean, zerbitzaririk gabe. Benetako mapetako partidak ez dira esteka batean sartzen: horietarako «Descargar» dago.</p>
 <h2>Une nabarmenak eta musika</h2>

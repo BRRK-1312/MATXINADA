@@ -4,6 +4,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>MATXINADA</title>
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#17141d">
+<link rel="apple-touch-icon" href="icono-192.png">
 <style>
 :root { --bg:#16141a; --panel:#221e2a; --panel2:#2c2636; --line:#4a4058; --txt:#e8e0d0; --dim:#9a90a8; --rev:#e0457b; --pol:#3fa7ff; --good:#7dffb0; --warn:#ffd34d; --bad:#ff6a5a; }
 * { box-sizing:border-box; }
@@ -5926,7 +5929,7 @@ const UI = {
     const o = g.over; const P = g.hs ? 'rev' : g.cfg.faction; const F = g.fac[P].stats; const E = g.fac[enemyOf(P)].stats;
     const next = g.cfg.mission && o.win ? Campaign.next(g.cfg.mission) : null;
     const head = g.hs || g.seeAll ? `<h2 class="win">GANA ${o.winner === 'rev' ? 'LA REVUELTA' : 'LA POLICÍA'}</h2>` : `<h2 class="${o.win ? 'win' : 'lose'}">${o.win ? 'VICTORIA' : 'DERROTA'}</h2>`;
-    Menus.modal(`${head}<p>${escapeHtml(o.why)}</p>${Epi.html(g)}<div class="paperbtns"><button id="paperData" type="button">Ver datos de la partida</button><button id="paperDl" type="button">Descargar portada</button>${g.rec && g.rec.saved && !g.replay && RLink.can(g.rec.saved) ? '<button id="paperLink" type="button">Copiar enlace de la repetición</button>' : ''}</div><div class="paperwrap"><canvas id="paperCv"></canvas></div><div id="endData" hidden>
+    Menus.modal(`${head}<p>${escapeHtml(o.why)}</p>${Epi.html(g)}<div class="paperbtns"><button id="paperData" type="button">Ver datos de la partida</button><button id="paperDl" type="button">Descargar portada</button>${g.rec && g.rec.saved && !g.replay && RLink.can(g.rec.saved) ? '<button id="paperLink" type="button">Copiar enlace de la repetición</button>' : ''}${!g.replay ? '<button id="fbCopy" type="button">Copiar resumen para comentarios</button><button id="fbOpen" type="button">Dejar un comentario</button>' : ''}</div><div class="paperwrap"><canvas id="paperCv"></canvas></div><div id="endData" hidden>
       <table class="stats"><tr><th></th><th>${FACTIONS[P].name}</th><th>${FACTIONS[enemyOf(P)].name}</th></tr>
       <tr><td>Grupos incorporados</td><td>${F.recruited}</td><td>${E.recruited}</td></tr><tr><td>Personajes fuera de combate</td><td>${F.lost}</td><td>${E.lost}</td></tr>
       <tr><td>Grupos rivales dispersados</td><td>${F.dispersed}</td><td>${E.dispersed}</td></tr><tr><td>Estructuras construidas</td><td>${F.built}</td><td>${E.built}</td></tr><tr><td>Elementos destruidos</td><td>${F.destroyed}</td><td>${E.destroyed}</td></tr>
@@ -5941,6 +5944,7 @@ const UI = {
     UI.endTimeline(g); $('modal').querySelector('.box').classList.add('wide');
     const pc = $('paperCv'); try { Paper.render(g, pc); } catch (e) { console.error(e); pc.remove(); }
     if ($('paperLink')) $('paperLink').onclick = () => RLink.copy(g.rec.saved);
+    if ($('fbCopy')) { $('fbCopy').onclick = () => Fb.copy(g); $('fbOpen').onclick = () => { Fb.copy(g); Fb.open(); }; }
     $('paperData').onclick = () => { const d = $('endData'); d.hidden = !d.hidden; $('paperData').textContent = I18n.t(d.hidden ? 'Ver datos de la partida' : 'Ocultar datos'); if (!d.hidden) d.scrollIntoView({ block: 'start' }); };
     $('paperDl').onclick = () => Paper.download(pc);
     { const box = $('modal').querySelector('.box'); box.scrollTop = 0; requestAnimationFrame(() => { box.scrollTop = 0; }); } // la portada se ve desde arriba
@@ -7117,6 +7121,20 @@ function privatePatios(md) {
 // Lo que no está en la lista se queda en castellano.
 // =====================================================================
 const EU = {
+  // campaña de ciudad: decisiones entre días
+  'Hay # detenidos de días anteriores y la caja da para una cosa.': 'Aurreko egunetako # atxilotu daude eta kutxak gauza baterako ematen du.',
+  'Los detenidos salen y no hay gastos legales mañana, pero no queda dinero para material.': 'Atxilotuak ateratzen dira eta bihar ez dago lege-gasturik, baina ez da dirurik geratzen materialerako.', '+30 de material para barricadas mañana; los gastos legales siguen.': '+30 material barrikadetarako bihar; lege-gastuek jarraitzen dute.',
+  'El concejal de turno os invita a «hablar con calma» mañana por la mañana.': 'Txandako zinegotziak «lasai hitz egitera» gonbidatzen zaituzte bihar goizean.', 'La ciudad lo ve bien (opinión +5), pero parte de la gente piensa que ya está todo hecho y viene menos.': 'Hiriak ondo ikusten du (iritzia +5), baina jende batek dena eginda dagoela uste du eta gutxiago dator.', 'Empezáis con más presión (+10), pero a algunos les parece una chulería (opinión −3).': 'Presio gehiagorekin hasten zarete (+10), baina batzuei harrokeria iruditzen zaie (iritzia −3).',
+  'Alguien propone pasar la noche pegando carteles por todo el barrio.': 'Norbaitek gaua auzo osoan kartelak itsasten pasatzea proposatzen du.', 'Mañana llega más gente (+20 %), pero se gasta material en cola y papel (−15).': 'Bihar jende gehiago dator (+% 20), baina materiala gastatzen da kolan eta paperean (−15).', 'La gente descansa: un grupo veterano más mañana.': 'Jendeak atseden hartzen du: talde beterano bat gehiago bihar.',
+  'Un tiktoker con muchos seguidores quiere retransmitir la próxima jornada en directo.': 'Jarraitzaile asko dituen tiktoker batek hurrengo eguna zuzenean eman nahi du.', 'Más ojos: opinión +4… y más gente que viene a salir en el vídeo (+10 %).': 'Begi gehiago: iritzia +4… eta bideoan agertzera datorren jende gehiago (+% 10).', 'Sin circo: +15 de apoyo de la gente de siempre.': 'Zirkurik gabe: +15 babes betiko jendearengandik.',
+  'Las asociaciones vecinales ofrecen montar una caja de resistencia.': 'Auzo-elkarteek erresistentzia-kutxa bat antolatzea eskaintzen dute.', '+40 de apoyo mañana, pero la prensa habla de «subvenciones» (opinión −2).': '+40 babes bihar, baina prentsak «diru-laguntzez» hitz egiten du (iritzia −2).', 'Orgullo intacto: moral alta al empezar.': 'Harrotasuna oso-osorik: morala altua hastean.',
+  'Jefatura pregunta si se pagan horas extra para mañana.': 'Buruzagitzak galdetzen du ea bihar aparteko orduak ordaintzen diren.', 'Una unidad de agentes más al empezar (−30 de presupuesto).': 'Agente-unitate bat gehiago hastean (−30 aurrekontu).', 'Se ahorra: +20 de presupuesto.': 'Aurrezten da: +20 aurrekontu.',
+  'Los medios piden una rueda de prensa del comisario.': 'Hedabideek komisarioaren prentsaurreko bat eskatzen dute.', 'La ciudad agradece las explicaciones (opinión −4, a favor de la policía), pero cuesta 20 de presupuesto en asesores.': 'Hiriak azalpenak eskertzen ditu (iritzia −4, poliziaren alde), baina 20 aurrekontu kostatzen du aholkularietan.', 'Nada cambia… salvo los memes.': 'Ezer ez da aldatzen… memeak izan ezik.',
+  '«Mañana se acaba esto», dice por teléfono el jefe superior.': '«Bihar amaitzen da hau», dio telefonoz goi-buruak.', '+60 de presupuesto, pero la ciudad se huele lo que viene (opinión +3 para la revuelta).': '+60 aurrekontu, baina hiriak usaintzen du zer datorren (iritzia +3 matxinadarentzat).', 'La Delegación lo valora: empiezas con más normalidad (+6).': 'Ordezkaritzak baloratzen du: normaltasun gehiagorekin hasten zara (+6).',
+  'El sindicato policial denuncia turnos imposibles.': 'Polizia-sindikatuak txanda ezinezkoak salatzen ditu.', 'Las unidades empiezan con la moral alta (+10).': 'Unitateak morala altuarekin hasten dira (+10).', '+30 de presupuesto, pero las unidades empiezan desanimadas (−10 de moral).': '+30 aurrekontu, baina unitateak adorerik gabe hasten dira (−10 morala).',
+  'Una ONG pide que los agentes lleven cámaras corporales.': 'GKE batek agenteek gorputz-kamerak eramatea eskatzen du.', 'Transparencia: opinión −3 (a favor de la policía), −15 de presupuesto.': 'Gardentasuna: iritzia −3 (poliziaren alde), −15 aurrekontu.', 'Ahorro: +10 de presupuesto.': 'Aurrezkia: +10 aurrekontu.',
+  'Personajes: portavoz {} · fotógrafa {} · abogada {} · comisario {}': 'Pertsonaiak: bozeramailea {} · argazkilaria {} · abokatua {} · komisarioa {}', 'Día # · {}: {}': '# eguna · {}: {}',
+  'Copiar resumen para comentarios': 'Iruzkinetarako laburpena kopiatu', 'Dejar un comentario': 'Iruzkin bat utzi', 'Resumen copiado: pégalo en el formulario de comentarios': 'Laburpena kopiatuta: itsatsi iruzkinen inprimakian', 'Copia este resumen:': 'Kopiatu laburpen hau:',
   'Se ha cortado la conexión': 'Konexioa eten da', 'La partida está en pausa. Crea un código nuevo, pásaselo al rival y pega su respuesta.': 'Partida pausan dago. Sortu kode berri bat, pasatu aurkariari eta itsatsi bere erantzuna.', 'La partida está en pausa. Pide al rival un código nuevo, pégalo aquí y pásale tu respuesta.': 'Partida pausan dago. Eskatu aurkariari kode berri bat, itsatsi hemen eta pasatu zure erantzuna.',
   'Crear código': 'Kodea sortu', 'Respuesta del rival': 'Aurkariaren erantzuna', 'Código del rival': 'Aurkariaren kodea', 'Abandonar la partida': 'Partida utzi', 'Pasa tu respuesta al rival; la partida sigue al conectar': 'Pasatu zure erantzuna aurkariari; partidak jarraitzen du konektatzean',
   'En línea: reconectados; la partida sigue donde estaba': 'Linean: berriro konektatuta; partidak zegoen lekutik jarraitzen du', 'En línea: partidas resincronizadas': 'Linean: partidak berriro sinkronizatuta',
@@ -8358,7 +8376,7 @@ const Dil = {
     for (const f of M.fac === 'both' ? ['rev', 'pol'] : [M.fac]) { if (g.fac[f].ai) Dil.apply(g, f, id, M.ai(g, f), false); else { D.cur[f] = { id, t0: g.t }; if (f === g.cfg.faction) Sfx.play('tick'); } } },
   // elección del jugador (envuelta para repeticiones y juego en línea)
   choose(g, f, id, k) { const D = g.dil; if (!D || !D.cur[f] || D.cur[f].id !== id) return; Dil.apply(g, f, id, k, false); },
-  apply(g, f, id, k, timeout) { const D = g.dil, M = DILEMMAS[id], o = M.opts[k]; if (!o) return; delete D.cur[f]; o.fx(g, f);
+  apply(g, f, id, k, timeout) { const D = g.dil, M = DILEMMAS[id], o = M.opts[k]; if (!o) return; delete D.cur[f]; o.fx(g, f); (D.log || (D.log = [])).push(id + '→' + (k === 0 ? 'a' : 'b') + (timeout ? '(sin respuesta)' : ''));
     const txt = M.title + ': ' + (f === 'rev' ? 'la asamblea decide «' : 'jefatura decide «') + o.l.toLowerCase() + '»' + (timeout ? ' (sin respuesta a tiempo)' : '');
     if (!g.demo) { Sim.note(g, txt, 'info', M.fac === 'both' ? null : f); Timeline.ev(g, 'event', txt, f); }
     if (M.fac === 'both') { D.both[f] = k; if (D.both.rev === 0 && D.both.pol === 0) { g.press.pres = Math.min(100, g.press.pres + 3); g.press.norm = Math.min(100, g.press.norm + 3); if (!g.demo) Sim.note(g, 'Acuerdo de mínimos: los dos bandos se sientan con el concejal', 'good'); } } },
@@ -8513,6 +8531,31 @@ const Epi = {
       if (tr.comi === 'cuestionado') L.push('Al comisario ' + C.comi + ' le asignaron la vigilancia del aeropuerto.'); else if (tr.comi === 'condecorado') L.push('El comisario ' + C.comi + ' ascendió y ahora da charlas sobre «gestión de multitudes».'); }
     L.push('Barrios al final: ' + mine + ' de ' + CC_BARRIOS.length + '.');
     return '<div class="epi"><div class="ph">' + I18n.t('Epílogo de la campaña') + '</div>' + L.map(t => '<p>' + escapeHtml(I18n.t(t)) + '</p>').join('') + '</div>'; },
+};
+// =====================================================================
+// COMENTARIOS — resumen de la partida para pegar en el formulario de GitHub
+// =====================================================================
+// No se envía nada: el resumen se copia al portapapeles y quien juega decide si lo pega en el formulario.
+const FEEDBACK_URL = 'https://github.com/BRRK-1312/MATXINADA/issues/new?template=comentarios.yml';
+const Fb = {
+  mode(g) { const c = g.cfg; if (c.net) return 'En línea 1 contra 1'; if (c.cityCamp) return 'Campaña de ciudad, día ' + c.cityCamp.day; if (c.quick) return 'Partida rápida'; if (c.surv) return 'Supervivencia';
+    if (c.mission) return 'Campaña: ' + (MISSIONS[c.mission] ? MISSIONS[c.mission].title : c.mission); if (c.scn) return 'Escenario propio'; return 'Modo libre' + (c.victory === 'presion' ? ' (presión, ' + Math.round(Press.limit(g) / 60) + ' min)' : c.victory ? ' (' + c.victory + ')' : ''); },
+  summary(g) { const o = g.over || {}, P = g.press, me = o.player || g.cfg.faction, L = [];
+    L.push('MATXINADA · formato ' + SAVE_VERSION + ' · ' + new Date().toISOString().slice(0, 10));
+    L.push('Modo: ' + Fb.mode(g) + ' · bando: ' + FACTIONS[me].name + ' · dificultad: ' + (DIFFICULTY[g.cfg.diff] ? DIFFICULTY[g.cfg.diff].name : g.cfg.diff || '-') + ' · complejidad: ' + (g.cfg.cplx || 'completo') + ' · mapa: ' + (g.md && g.md.vmap ? g.md.vmap.name : g.cfg.mapId) + ' · semilla: ' + g.cfg.seed);
+    L.push('Duración: ' + fmtTime(g.t) + ' · final: ' + (o.why || 'sin terminar') + (o.winner ? ' (' + (o.win ? 'victoria' : 'derrota') + ')' : ''));
+    if (P) L.push('Reivindicación: ' + Press.dem(g).name + ' · presión ' + Math.round(P.pres) + ' · normalidad ' + Math.round(P.norm));
+    if (g.opinion != null) L.push('Opinión ' + Math.round(g.opinion) + ' · lo que más pesó: ' + Object.entries(g.opLog || {}).sort((a, b) => Math.abs(b[1]) - Math.abs(a[1])).slice(0, 3).map(e => e[0] + ' ' + (e[1] > 0 ? '+' : '') + e[1].toFixed(0)).join(', '));
+    const peak = Math.max(0, ...((g.tl && g.tl.snaps) || []).map(s => s.n ? s.n[0] : 0)), H = g.hurt || { rev: 0, pol: 0 };
+    L.push('Sectores revuelta/policía/total: ' + sectorScore(g, 'rev') + '/' + sectorScore(g, 'pol') + '/' + sectorTotalScore(g) + ' · gente en la calle (pico): ' + peak + ' · heridos ' + (H.rev + H.pol) + ' · detenciones ' + (g.fac.rev.stats.detained || 0));
+    const R = g.fac.rev.stats, ex = [];
+    if (R.asmOk) ex.push('asambleas aceptadas ' + R.asmOk); if (R.conv) ex.push('convocatorias ' + R.conv); if (g.deleg) ex.push('Delegación ' + g.deleg.ok + ' cumplidas / ' + g.deleg.ko + ' desautorizaciones');
+    if (g.dil && g.dil.log && g.dil.log.length) ex.push('dilemas: ' + g.dil.log.join(', ')); if (g.pulso && g.pulso.log.length) ex.push('sucesos: ' + g.pulso.log.join(', ')); if (g.momentDone) ex.push('momentos: ' + Object.keys(g.momentDone).join(', '));
+    if (ex.length) L.push(ex.join(' · '));
+    L.push('Pantalla ' + innerWidth + '×' + innerHeight + (matchMedia('(pointer: coarse)').matches ? ' (táctil)' : '') + ' · FPS ' + (Game.loop.fps || '-'));
+    return L.join('\n'); },
+  async copy(g) { const t = Fb.summary(g); try { await navigator.clipboard.writeText(t); UI.flash(I18n.t('Resumen copiado: pégalo en el formulario de comentarios')); } catch (e) { prompt(I18n.t('Copia este resumen:'), t); } },
+  open() { window.open(FEEDBACK_URL, '_blank', 'noopener'); },
 };
 // =====================================================================
 // ENCAPSULAMIENTO — grupos sin salida ante una línea rival o barreras
@@ -8765,7 +8808,8 @@ function boot() {
   Rec.install();
   setTimeout(() => Settings.apply(), 0);
   Settings.load(); Sprites.init(); UIIcons.init(); R.init(); UI.init();
-  $('hud').hidden = true; Menus.main(); I18n.apply(); setTimeout(() => RLink.boot(), 400); addEventListener('hashchange', () => RLink.boot());
+  $('hud').hidden = true; Menus.main(); I18n.apply();
+  if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) navigator.serviceWorker.register('sw.js').catch(() => {}); // instalable y sin conexión (solo publicado en la web) setTimeout(() => RLink.boot(), 400); addEventListener('hashchange', () => RLink.boot());
   requestAnimationFrame(mainLoop);
   const fav = document.createElement('link'); fav.rel = 'icon'; fav.href = LOGO_PNG; document.head.appendChild(fav);
   window.MATXINADA = window.REVUELTA = { get G() { return G; }, Sim, Nav, Build, Orders, Abil, Saves, MapLib, Game, Menus, UI, R, Settings, AI, Destr, Cover, Push };
@@ -9159,6 +9203,8 @@ es: `<h1>MATXINADA · Instrucciones</h1>
 <p>Algunas ventanas tienen a alguien grabando con el móvil (un destello blanco). Lo que pasa delante pesa un 40 % más en la opinión pública.</p>
 <h2>Campaña de ciudad: decisiones y personajes</h2>
 <p>Entre un día y otro hay que tomar dos decisiones (pagar fianzas o comprar material, ir a la reunión del Ayuntamiento o dar plantón, horas extra, rueda de prensa…). Lo que elijas cambia cómo empieza el día siguiente. Los personajes ganan rasgos según lo que pase: una portavoz que gana sin caer se vuelve <b>carismática</b> (la asamblea le hace más caso), la fotógrafa que capta un escándalo queda <b>premiada</b>, la abogada que saca a muchos detenidos se vuelve <b>implacable</b>, y el comisario puede acabar <b>condecorado</b> o <b>cuestionado</b>. Al final de cada partida y de la campaña hay un epílogo: qué pasó después.</p>
+<h2>Instalar y comentar</h2>
+<p>En la página publicada, el navegador ofrece <b>Instalar aplicación</b> (en el móvil, «Añadir a la pantalla de inicio»); después el juego funciona también sin conexión. Al acabar una partida, <b>Dejar un comentario</b> copia un resumen de la partida y abre el formulario de comentarios: pégalo y cuéntanos qué te ha parecido.</p>
 <h2>Compartir repeticiones con un enlace</h2>
 <p>Al acabar una partida en el mapa generado, <b>Copiar enlace de la repetición</b> (en la pantalla final, o en Más modos → Repeticiones) copia una dirección que contiene la partida entera, comprimida. Quien la abra ve la repetición en su navegador, sin servidor de por medio. Las partidas en mapas reales no caben en un enlace: para esas está «Descargar».</p>
 <h2>Momentos destacados y música</h2>
@@ -9581,6 +9627,8 @@ eu: `<h1>MATXINADA · Argibideak</h1>
 <p>Leiho batzuetan norbait mugikorrarekin grabatzen ari da (distira zuria). Aurrean gertatzen denak % 40 gehiago balio du iritzi publikoan.</p>
 <h2>Hiriko kanpaina: erabakiak eta pertsonaiak</h2>
 <p>Egun batetik bestera bi erabaki hartu behar dira (fidantzak ordaindu edo materiala erosi, Udalaren bilerara joan edo plantoia, aparteko orduak, prentsaurrekoa…). Aukeratzen duzunak hurrengo eguneko hasiera aldatzen du. Pertsonaiek ezaugarriak irabazten dituzte: erori gabe irabazten duen bozeramailea <b>karismatikoa</b> bihurtzen da, eskandalu bat harrapatzen duen argazkilaria <b>saritua</b>, atxilotu asko ateratzen dituen abokatua <b>gupidagabea</b>, eta komisarioa <b>dominaduna</b> edo <b>zalantzan</b> gera daiteke. Partida eta kanpaina bakoitzaren amaieran epilogoa dago: zer gertatu zen gero.</p>
+<h2>Instalatu eta iruzkindu</h2>
+<p>Argitaratutako orrian, nabigatzaileak <b>Aplikazioa instalatu</b> eskaintzen du (mugikorrean, «Hasierako pantailan gehitu»); ondoren jokoak konexiorik gabe ere funtzionatzen du. Partida bat amaitzean, <b>Dejar un comentario</b> botoiak partidaren laburpena kopiatzen du eta iruzkinen inprimakia irekitzen du: itsatsi eta kontaiguzu zer iruditu zaizun.</p>
 <h2>Errepikapenak esteka batekin partekatu</h2>
 <p>Sortutako mapako partida bat amaitzean, <b>Copiar enlace de la repetición</b> botoiak (amaierako pantailan edo Más modos → Repeticiones atalean) partida osoa konprimituta duen helbide bat kopiatzen du. Irekitzen duenak errepikapena ikusten du bere nabigatzailean, zerbitzaririk gabe. Benetako mapetako partidak ez dira esteka batean sartzen: horietarako «Descargar» dago.</p>
 <h2>Une nabarmenak eta musika</h2>

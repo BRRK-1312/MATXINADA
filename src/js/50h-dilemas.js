@@ -41,7 +41,7 @@ const Dil = {
     for (const f of M.fac === 'both' ? ['rev', 'pol'] : [M.fac]) { if (g.fac[f].ai) Dil.apply(g, f, id, M.ai(g, f), false); else { D.cur[f] = { id, t0: g.t }; if (f === g.cfg.faction) Sfx.play('tick'); } } },
   // elección del jugador (envuelta para repeticiones y juego en línea)
   choose(g, f, id, k) { const D = g.dil; if (!D || !D.cur[f] || D.cur[f].id !== id) return; Dil.apply(g, f, id, k, false); },
-  apply(g, f, id, k, timeout) { const D = g.dil, M = DILEMMAS[id], o = M.opts[k]; if (!o) return; delete D.cur[f]; o.fx(g, f);
+  apply(g, f, id, k, timeout) { const D = g.dil, M = DILEMMAS[id], o = M.opts[k]; if (!o) return; delete D.cur[f]; o.fx(g, f); (D.log || (D.log = [])).push(id + '→' + (k === 0 ? 'a' : 'b') + (timeout ? '(sin respuesta)' : ''));
     const txt = M.title + ': ' + (f === 'rev' ? 'la asamblea decide «' : 'jefatura decide «') + o.l.toLowerCase() + '»' + (timeout ? ' (sin respuesta a tiempo)' : '');
     if (!g.demo) { Sim.note(g, txt, 'info', M.fac === 'both' ? null : f); Timeline.ev(g, 'event', txt, f); }
     if (M.fac === 'both') { D.both[f] = k; if (D.both.rev === 0 && D.both.pol === 0) { g.press.pres = Math.min(100, g.press.pres + 3); g.press.norm = Math.min(100, g.press.norm + 3); if (!g.demo) Sim.note(g, 'Acuerdo de mínimos: los dos bandos se sientan con el concejal', 'good'); } } },
