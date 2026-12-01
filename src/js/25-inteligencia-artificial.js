@@ -105,7 +105,7 @@ const AI = {
         for (const o of mine) if (dist(o.x, o.y, best.x, best.y) < 90) ours += str(o);
         for (const k of known) if (dist(k.x, k.y, best.x, best.y) < 70) theirs += str(k.g) * (k.n / Math.max(1, k.g.alive));
         if (ours >= theirs * (1.1 - D.focus * 0.35) * (Pz ? Pz.engage : f === 'rev' ? AI.asm(g).engage : 1)) {
-          if (f === 'pol' && gr.combatT <= 0 && AI.restrain(g, gr, best.g)) { AI.contain(g, gr, best.g, tk); continue; }
+          if (f === 'pol' && AI.restrain(g, gr, best.g)) { AI.contain(g, gr, best.g, tk); continue; } // también a mitad del choque: retirarse antes de que salga en las noticias
           if (best.vis) { if (!(gr.orders[0] && gr.orders[0].t === 'attack' && gr.orders[0].gid === best.g.id)) Orders.issue(g, [gr], { t: 'attack', gid: best.g.id }, false); }
           else Orders.issue(g, [gr], { t: 'fight', x: best.x, y: best.y }, false);
           tk.kind = 'engage'; tk.t = g.t; tk.sid = null; continue;
@@ -207,8 +207,8 @@ const AI = {
     if (g.arr && !Arrive.can(g) && F.res.a >= 70 && g.rng.next() < 0.3) { const HC = g.hot2 && g.hot2.cur, tg = HC ? [HC.x, HC.y] : st.obj != null ? Sectors.heartPx(g.sectors[st.obj]) : (() => { const big = mine.filter(q => q.type === 'manif').sort((a, b) => tot(b) - tot(a))[0]; return big ? [big.x, big.y] : null; })(); if (tg) Arrive.convoke(g, tg[0], tg[1]); }
     // ante las cámaras y con la policía cerca, cualquier asamblea se sienta: una carga ahí le sale cara a la policía
     if (Asamblea.on(g)) for (const gr of mine) { if (gr.type !== 'manif' || gr.trapped) continue; let pol = 1e9; for (const k of vis) pol = Math.min(pol, dist(k.x, k.y, gr.x, gr.y));
-      if (!gr.sit && pol < 120 && gr.combatT <= 0 && gr.morale > 35 && Npc.near(g, 'prensa', gr.x, gr.y, NPCS.pressR)) { Act.sit(g, [gr], true); gr.aiSitT = g.t; }
-      else if (gr.sit && gr.aiSitT && (pol > 240 || gr.morale < 25) && g.t - gr.aiSitT > 20) { Act.sit(g, [gr], false); gr.aiSitT = 0; } }
+      if (!gr.sit && pol < 120 && gr.combatT <= 0 && gr.morale > 35 && g.t - (gr.aiSitEnd || -999) > 90 && Npc.near(g, 'prensa', gr.x, gr.y, NPCS.pressR)) { Act.sit(g, [gr], true); gr.aiSitT = g.t; }
+      else if (gr.sit && gr.aiSitT && (pol > 240 || gr.morale < 25 || g.t - gr.aiSitT > 75) && g.t - gr.aiSitT > 20) { Act.sit(g, [gr], false); gr.aiSitT = 0; gr.aiSitEnd = g.t; } }
     // la portavoz no va en primera línea: si su grupo tiene la policía encima, se repliega
     { const pm = Chars.port(g), pg = pm && pm.g; if (pg && !pg.dead && pg.fac === 'rev' && !pg.sit && !pg.trapped) { let pol = 1e9; for (const k of vis) pol = Math.min(pol, dist(k.x, k.y, pg.x, pg.y));
       const tk = st.tasks[pg.id] || (st.tasks[pg.id] = { kind: null, t: 0 }); if (pol < 90 && tk.kind !== 'portSafe') { const safe = AI.safePoint(g, f, pg, known); if (safe) { Orders.issue(g, [pg], { t: 'move', x: safe[0], y: safe[1] }, false); tk.kind = 'portSafe'; tk.t = g.t; tk.sid = null; } } else if (tk.kind === 'portSafe' && pol > 200) tk.kind = null; } }
