@@ -385,6 +385,12 @@ es: `<h1>MATXINADA · Instrucciones</h1>
 <p>Algunas ventanas tienen a alguien grabando con el móvil (un destello blanco). Lo que pasa delante pesa un 40 % más en la opinión pública.</p>
 <h2>Campaña de ciudad: decisiones y personajes</h2>
 <p>Entre un día y otro hay que tomar dos decisiones (pagar fianzas o comprar material, ir a la reunión del Ayuntamiento o dar plantón, horas extra, rueda de prensa…). Lo que elijas cambia cómo empieza el día siguiente. Los personajes ganan rasgos según lo que pase: una portavoz que gana sin caer se vuelve <b>carismática</b> (la asamblea le hace más caso), la fotógrafa que capta un escándalo queda <b>premiada</b>, la abogada que saca a muchos detenidos se vuelve <b>implacable</b>, y el comisario puede acabar <b>condecorado</b> o <b>cuestionado</b>. Al final de cada partida y de la campaña hay un epílogo: qué pasó después.</p>
+<h2>Compartir repeticiones con un enlace</h2>
+<p>Al acabar una partida en el mapa generado, <b>Copiar enlace de la repetición</b> (en la pantalla final, o en Más modos → Repeticiones) copia una dirección que contiene la partida entera, comprimida. Quien la abra ve la repetición en su navegador, sin servidor de por medio. Las partidas en mapas reales no caben en un enlace: para esas está «Descargar».</p>
+<h2>Momentos destacados y música</h2>
+<p>En los momentos clave (el primer choque, la detención de la portavoz, una asamblea grande que dice sí, la hora punta, una orden de desalojo, la primera sentada retirada a pulso) el juego se ralentiza un instante, acerca la cámara y lo anuncia. La música se genera por capas: un pulso grave aparece con la tensión, un bajo cuando la cosa se calienta y cuerdas en el clímax. Las dos cosas se pueden desactivar en Ajustes.</p>
+<h2>En línea: cortes y desincronizaciones</h2>
+<p>Si las dos partidas se separan, quien creó la partida envía el estado completo y las dos siguen idénticas desde ahí. Si se corta la conexión, la partida se queda en pausa: quien la creó pulsa <b>Crear código</b>, el rival lo pega y responde, y se sigue donde estaba.</p>
 <h2>Sucesos de la jornada</h2>
 <p>Un «director» vigila el ritmo de la partida. Si se queda plana, pasa algo: un concierto improvisado, un partido en la tele (media calle se va al bar), un atasco que retrasa a la policía, una cacerolada, los comerciantes que protestan o un vídeo viral. Si se desmadra, llega la pausa para el bocadillo. Hacia el 70 % del tiempo llega la <b>hora punta</b>: mucha gente sale del trabajo y la policía recibe refuerzos. Los sucesos ayudan un poco a quien va por detrás.</p>
 <h2>Antes de cargar</h2>
@@ -801,6 +807,12 @@ eu: `<h1>MATXINADA · Argibideak</h1>
 <p>Leiho batzuetan norbait mugikorrarekin grabatzen ari da (distira zuria). Aurrean gertatzen denak % 40 gehiago balio du iritzi publikoan.</p>
 <h2>Hiriko kanpaina: erabakiak eta pertsonaiak</h2>
 <p>Egun batetik bestera bi erabaki hartu behar dira (fidantzak ordaindu edo materiala erosi, Udalaren bilerara joan edo plantoia, aparteko orduak, prentsaurrekoa…). Aukeratzen duzunak hurrengo eguneko hasiera aldatzen du. Pertsonaiek ezaugarriak irabazten dituzte: erori gabe irabazten duen bozeramailea <b>karismatikoa</b> bihurtzen da, eskandalu bat harrapatzen duen argazkilaria <b>saritua</b>, atxilotu asko ateratzen dituen abokatua <b>gupidagabea</b>, eta komisarioa <b>dominaduna</b> edo <b>zalantzan</b> gera daiteke. Partida eta kanpaina bakoitzaren amaieran epilogoa dago: zer gertatu zen gero.</p>
+<h2>Errepikapenak esteka batekin partekatu</h2>
+<p>Sortutako mapako partida bat amaitzean, <b>Copiar enlace de la repetición</b> botoiak (amaierako pantailan edo Más modos → Repeticiones atalean) partida osoa konprimituta duen helbide bat kopiatzen du. Irekitzen duenak errepikapena ikusten du bere nabigatzailean, zerbitzaririk gabe. Benetako mapetako partidak ez dira esteka batean sartzen: horietarako «Descargar» dago.</p>
+<h2>Une nabarmenak eta musika</h2>
+<p>Une garrantzitsuetan (lehen talka, bozeramailearen atxiloketa, baiezkoa ematen duen batzar handi bat, puntako ordua, husteko agindu bat, banan-banan kendutako lehen eserialdia) jokoa une batez moteltzen da, kamera hurbiltzen du eta iragartzen du. Musika geruzaka sortzen da: pultsu baxu bat tentsioarekin, baxu bat giroa berotzen denean eta hariak klimaxean. Biak Ezarpenetan desaktibatu daitezke.</p>
+<h2>Linean: etenak eta desinkronizazioak</h2>
+<p>Bi partidak bereizten badira, partida sortu duenak egoera osoa bidaltzen du eta biek berdin jarraitzen dute handik aurrera. Konexioa eteten bada, partida pausan geratzen da: sortu duenak <b>Crear código</b> sakatzen du, aurkariak itsatsi eta erantzuten du, eta zegoen lekutik jarraitzen da.</p>
 <h2>Eguneko gertaerak</h2>
 <p>«Zuzendari» batek partidaren erritmoa zaintzen du. Geldo geratzen bada, zerbait gertatzen da: bat-bateko kontzertua, partida telebistan, polizia atzeratzen duen auto-ilara, kazerolada, merkatarien protesta edo bideo birala. Gehiegi berotzen bada, ogitartekoaren atsedenaldia dator. Denboraren % 70 inguruan <b>puntako ordua</b> iristen da. Gertaerek pixka bat laguntzen diote atzetik doanari.</p>
 <h2>Kargatu aurretik</h2>

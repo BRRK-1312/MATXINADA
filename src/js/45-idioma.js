@@ -6,6 +6,9 @@
 // Lo que no está en la lista se queda en castellano.
 // =====================================================================
 const EU = {
+  'Se ha cortado la conexión': 'Konexioa eten da', 'La partida está en pausa. Crea un código nuevo, pásaselo al rival y pega su respuesta.': 'Partida pausan dago. Sortu kode berri bat, pasatu aurkariari eta itsatsi bere erantzuna.', 'La partida está en pausa. Pide al rival un código nuevo, pégalo aquí y pásale tu respuesta.': 'Partida pausan dago. Eskatu aurkariari kode berri bat, itsatsi hemen eta pasatu zure erantzuna.',
+  'Crear código': 'Kodea sortu', 'Respuesta del rival': 'Aurkariaren erantzuna', 'Código del rival': 'Aurkariaren kodea', 'Abandonar la partida': 'Partida utzi', 'Pasa tu respuesta al rival; la partida sigue al conectar': 'Pasatu zure erantzuna aurkariari; partidak jarraitzen du konektatzean',
+  'En línea: reconectados; la partida sigue donde estaba': 'Linean: berriro konektatuta; partidak zegoen lekutik jarraitzen du', 'En línea: partidas resincronizadas': 'Linean: partidak berriro sinkronizatuta',
   'Música de tensión (por capas, según cómo vaya la jornada)': 'Tentsio-musika (geruzaka, eguna nola doan)',
   '¡PRIMER CHOQUE!': 'LEHEN TALKA!', '¡DETIENEN A LA PORTAVOZ!': 'BOZERAMAILEA ATXILOTU DUTE!', '¡LA ASAMBLEA DICE SÍ!': 'BATZARRAK BAIETZ DIO!', 'HORA PUNTA': 'PUNTAKO ORDUA', 'ORDEN DE DESALOJO': 'HUSTEKO AGINDUA', 'RETIRAN LA SENTADA': 'ESERIALDIA KENTZEN DUTE', 'Momentos destacados (un instante de cámara lenta en lo importante)': 'Une nabarmenak (kamera geldoko une bat garrantzitsuan)',
   'Copiar enlace de la repetición': 'Errepikapenaren esteka kopiatu', 'Copiar enlace': 'Esteka kopiatu', 'Copia este enlace:': 'Kopiatu esteka hau:', 'Enlace copiado: quien lo abra verá la repetición (# KB)': 'Esteka kopiatuta: irekitzen duenak errepikapena ikusiko du (# KB)',

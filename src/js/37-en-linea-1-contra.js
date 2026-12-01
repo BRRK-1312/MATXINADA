@@ -11,17 +11,42 @@ const Net = {
   gather(pc) { if (pc.iceGatheringState === 'complete') return Promise.resolve(); return new Promise(res => { const t = setTimeout(res, NET.gatherMs); pc.addEventListener('icegatheringstatechange', () => { if (pc.iceGatheringState === 'complete') { clearTimeout(t); res(); } }); }); },
   newPc() { Net.close(); const pc = new RTCPeerConnection({ iceServers: [{ urls: NET.stun }] }); Net.pc = pc; return pc; },
   close() { try { if (Net.ch) Net.ch.onclose = null; if (Net.pc) Net.pc.close(); } catch (e) { } Net.pc = null; Net.ch = null; },
-  async host(cfg) { const pc = Net.newPc(), ch = pc.createDataChannel('matxinada', { ordered: true }); Net.wire(ch, cfg);
+  async host(cfg) { Net.isHost = true; const pc = Net.newPc(), ch = pc.createDataChannel('matxinada', { ordered: true }); Net.wire(ch, cfg);
     await pc.setLocalDescription(await pc.createOffer()); await Net.gather(pc); return Net.enc({ v: 1, sdp: pc.localDescription.sdp }); },
   async accept(code) { const o = Net.dec(code); await Net.pc.setRemoteDescription({ type: 'answer', sdp: o.sdp }); },
   async join(code) { const o = Net.dec(code), pc = Net.newPc(); pc.ondatachannel = e => Net.wire(e.channel, null);
     await pc.setRemoteDescription({ type: 'offer', sdp: o.sdp }); await pc.setLocalDescription(await pc.createAnswer()); await Net.gather(pc); return Net.enc({ v: 1, sdp: pc.localDescription.sdp }); },
-  wire(ch, cfg) { Net.ch = ch;
-    ch.onopen = () => { if (cfg) { Net.send({ t: 'start', cfg }); Net.begin(cfg, cfg.net.host); } };
+  wire(ch, cfg, recon) { Net.ch = ch; Net.big = {};
+    ch.onopen = () => { if (recon) { Net.down = false; Menus.closeModal(); Net.resync('reconexión'); return; } if (cfg) { Net.send({ t: 'start', cfg }); Net.begin(cfg, cfg.net.host); } };
     ch.onmessage = e => { try { Net.msg(JSON.parse(e.data)); } catch (err) { console.warn('en línea: mensaje no válido', err); } };
     ch.onclose = () => Net.lost(); },
-  msg(m) { if (m.t === 'start') { Net.begin(m.cfg, enemyOf(m.cfg.net.host)); return; } const S = Net.st; if (!S) return;
-    if (m.t === 'turn') S.theirs.set(m.n, m.c); else if (m.t === 'hash') { S.hashT.set(m.n, m.h); Net.checkHash(m.n); } else if (m.t === 'bye') Net.lost(true); },
+  msg(m) { if (m.t === 'start') { Net.isHost = false; Net.begin(m.cfg, enemyOf(m.cfg.net.host)); return; }
+    if (m.t === 'big') { const B = Net.big[m.id] || (Net.big[m.id] = []); B[m.i] = m.d; if (B.filter(x => x != null).length === m.n) { delete Net.big[m.id]; Net.msg(JSON.parse(B.join(''))); } return; }
+    if (m.t === 'snap') { Net.applySnap(m); return; } const S = Net.st; if (!S) return;
+    if ((m.ep || 0) !== (S.ep || 0)) return; // mensajes de antes de resincronizar
+    if (m.t === 'turn') S.theirs.set(m.n, m.c); else if (m.t === 'hash') { S.hashT.set(m.n, m.h); Net.checkHash(m.n); } else if (m.t === 'resyncReq') { if (Net.isHost) Net.resync('desincronización'); } else if (m.t === 'bye') Net.lost(true); },
+  // mensajes grandes (el estado completo de la partida) en trozos
+  sendBig(o) { const s = JSON.stringify(o), id = Math.random().toString(36).slice(2), n = Math.ceil(s.length / 60000); for (let i = 0; i < n; i++) Net.send({ t: 'big', id, i, n, d: s.slice(i * 60000, (i + 1) * 60000) }); },
+  // resincronizar: quien creó la partida envía el estado completo y los DOS equipos lo cargan (así arrancan idénticos)
+  resync(why) { const S = Net.st; if (!S || !Net.isHost || !G) return; const me = G.cfg.faction; G.cfg.faction = G.net.fac0; let s; try { s = Saves.serialize(G); } finally { G.cfg.faction = me; }
+    const sn = { t: 'snap', s, turn: S.turn, ep: (S.ep || 0) + 1, why }; Net.sendBig(sn); Net.applySnap(sn); },
+  applySnap(sn) { const S = Net.st, me = S ? S.me : (G && G.cfg.faction), fac0 = G && G.net ? G.net.fac0 : 'rev', cam = { x: R.cam.x, y: R.cam.y, z: R.cam.z };
+    let g; try { g = Saves.load(JSON.parse(JSON.stringify(sn.s))); } catch (e) { console.warn('en línea: no se pudo cargar el estado', e); return; }
+    G = g; for (const f of ['rev', 'pol']) G.fac[f].ai = false; G.net = { fac0 }; G.cfg.faction = me; G.speed = 1; G.paused = false; Game.enter(); R.cam.z = cam.z; R.fitBuf(); R.cam.x = cam.x; R.cam.y = cam.y; R.clampCam();
+    const N = Net.st = { me, turn: sn.turn, ep: sn.ep, mine: new Map(), theirs: new Map(), pend: [], hashM: new Map(), hashT: new Map(), desync: false };
+    for (let n = sn.turn; n < sn.turn + NET.delay; n++) { N.mine.set(n, []); N.theirs.set(n, []); } Net.down = false; Menus.closeModal();
+    Sim.note(G, I18n.t(sn.why === 'reconexión' ? 'En línea: reconectados; la partida sigue donde estaba' : 'En línea: partidas resincronizadas'), 'good'); },
+  async rehost() { const pc = Net.newPc(), ch = pc.createDataChannel('matxinada', { ordered: true }); Net.wire(ch, null, true);
+    await pc.setLocalDescription(await pc.createOffer()); await Net.gather(pc); return Net.enc({ v: 1, sdp: pc.localDescription.sdp }); },
+  reconMenu() { const host = Net.isHost;
+    Menus.modal(`<h2>${I18n.t('Se ha cortado la conexión')}</h2><p class="dim">${I18n.t(host ? 'La partida está en pausa. Crea un código nuevo, pásaselo al rival y pega su respuesta.' : 'La partida está en pausa. Pide al rival un código nuevo, pégalo aquí y pásale tu respuesta.')}</p>
+      ${host ? '<div class="row"><button id="rcHost">Crear código</button></div><textarea id="rcOffer" rows="3" readonly style="width:100%"></textarea><textarea id="rcAns" rows="3" placeholder="Respuesta del rival" style="width:100%"></textarea><div class="row"><button id="rcAcc">Conectar</button></div>'
+        : '<textarea id="rcIn" rows="3" placeholder="Código del rival" style="width:100%"></textarea><div class="row"><button id="rcJoin">Responder</button></div><textarea id="rcOut" rows="3" readonly style="width:100%"></textarea>'}<div id="rcLog" class="dim"></div>`,
+      [['Abandonar la partida', () => { Net.down = false; Menus.closeModal(); Net.lost(true); }]], true);
+    const log = t => { $('rcLog').textContent = I18n.t(t); };
+    if (host) { $('rcHost').onclick = async () => { log('Preparando la conexión…'); try { $('rcOffer').value = await Net.rehost(); log('Pasa este código al rival y pega abajo su respuesta'); } catch (e) { log(e.message); } };
+      $('rcAcc').onclick = async () => { try { await Net.accept($('rcAns').value); log('Conectando…'); } catch (e) { log('Código no válido: ' + e.message); } }; }
+    else $('rcJoin').onclick = async () => { log('Preparando la respuesta…'); try { $('rcOut').value = await Net.join($('rcIn').value); log('Pasa tu respuesta al rival; la partida sigue al conectar'); } catch (e) { log('Código no válido: ' + e.message); } }; },
   begin(cfg, me) { const vm = MapLib.getVM(cfg.mapId); if (!vm) { Menus.alert('No se encuentra el mapa de la partida.'); return; }
     const S = Net.st = { me, turn: 0, mine: new Map(), theirs: new Map(), pend: [], hashM: new Map(), hashT: new Map(), desync: false };
     for (let n = 0; n < NET.delay; n++) { S.mine.set(n, []); S.theirs.set(n, []); }
@@ -32,7 +57,7 @@ const Net = {
   fake(key) { if (key === 'Cover.holdBehind') return []; if (key === 'Asamblea.propose') return { si: 0, mitad: 0, no: 0 };
     if (['Sim.recruit', 'Groups.split', 'Groups.merge', 'Abil.request', 'Build.place', 'Drone.launch'].includes(key)) return { ok: true, net: true }; return null; },
   runTurn(g) { const S = Net.st, n = S.turn;
-    if (!S.mine.has(n + NET.delay)) { const c = S.pend; S.pend = []; S.mine.set(n + NET.delay, c); Net.send({ t: 'turn', n: n + NET.delay, c }); }
+    if (!S.mine.has(n + NET.delay)) { const c = S.pend; S.pend = []; S.mine.set(n + NET.delay, c); Net.send({ t: 'turn', n: n + NET.delay, c, ep: S.ep || 0 }); }
     if (!S.theirs.has(n) || !S.mine.has(n)) return false;
     const me = g.cfg.faction; g.cfg.faction = g.net.fac0; // la simulación corre igual en los dos equipos
     try { const all = S.mine.get(n).concat(S.theirs.get(n)).sort((a, b) => a.by === b.by ? 0 : a.by === 'rev' ? -1 : 1);
@@ -40,14 +65,14 @@ const Net = {
       for (let i = 0; i < NET.turn && !g.over; i++) Sim.step(g); }
     finally { Net.applying = false; g.cfg.faction = me; }
     S.mine.delete(n); S.theirs.delete(n); S.turn++;
-    if (n % 30 === 0) { const h = Net.hash(g); S.hashM.set(n, h); Net.send({ t: 'hash', n, h }); Net.checkHash(n); }
+    if (n % 30 === 0) { const h = Net.hash(g); S.hashM.set(n, h); Net.send({ t: 'hash', n, h, ep: S.ep || 0 }); Net.checkHash(n); }
     if (g.over && !g.netFinal) { g.netFinal = true; g.over.player = me; g.over.win = g.over.winner === me; Timeline.snap(g); Rec.store(g); UI.showEnd(g); }
     return true; },
   hash(g) { let h = g.rng.s >>> 0; for (const m of g.members) h = (Math.imul(h, 31) + Math.round(m.x * 10) + Math.round(m.y * 10) * 7) >>> 0; return h + ':' + g.groups.length + ':' + g.tick; },
-  checkHash(n) { const S = Net.st; if (!S || !S.hashM.has(n) || !S.hashT.has(n)) return; if (S.hashM.get(n) !== S.hashT.get(n) && !S.desync) { S.desync = true; Sim.note(G, 'En línea: las dos partidas se han separado (desincronización); lo que veis ya no coincide', 'bad'); } S.hashM.delete(n); S.hashT.delete(n); },
+  checkHash(n) { const S = Net.st; if (!S || !S.hashM.has(n) || !S.hashT.has(n)) return; if (S.hashM.get(n) !== S.hashT.get(n) && !S.desync) { S.desync = true; if (Net.isHost) Net.resync('desincronización'); else Net.send({ t: 'resyncReq', ep: S.ep || 0 }); S.hashM.delete(n); S.hashT.delete(n); return; Sim.note(G, 'En línea: las dos partidas se han separado (desincronización); lo que veis ya no coincide', 'bad'); } S.hashM.delete(n); S.hashT.delete(n); },
   send(m) { try { if (Net.ch && Net.ch.readyState === 'open') Net.ch.send(JSON.stringify(m)); } catch (e) { } },
-  lost(bye) { const g = G; Net.st = null; if (g && g.net && !g.over) { g.over = { winner: null, why: bye ? 'El rival ha abandonado la partida' : 'Se ha perdido la conexión con el rival', t: g.t, player: g.cfg.faction, win: false }; g.netFinal = true; UI.showEnd(g); } },
-  loop(dt) { const L = Game.loop; if (!Net.st || G.over) return; if (G.paused) { Net.wait = false; return; } L.acc += dt; let k = 0; Net.wait = false;
+  lost(bye) { const g = G; if (!bye && g && g.net && !g.over && Net.st) { Net.down = true; g.paused = true; Net.reconMenu(); return; } Net.down = false; Net.st = null; if (g && g.net && !g.over) { g.over = { winner: null, why: bye ? 'El rival ha abandonado la partida' : 'Se ha perdido la conexión con el rival', t: g.t, player: g.cfg.faction, win: false }; g.netFinal = true; UI.showEnd(g); } },
+  loop(dt) { const L = Game.loop; if (!Net.st || G.over || Net.down) return; if (G.paused) { Net.wait = false; return; } L.acc += dt; let k = 0; Net.wait = false;
     while (L.acc >= NET.turn * TICK && k < 4) { if (!Net.runTurn(G)) { Net.wait = true; break; } L.acc -= NET.turn * TICK; k++; }
     if (L.acc > 0.3) L.acc = 0.3;
     $('fps').hidden = !Net.wait && !Settings.v.fps; if (Net.wait) $('fps').textContent = I18n.t('Esperando al rival…'); },

@@ -1789,7 +1789,7 @@ const Sim = {
   updateMember(g, m, dt) {
     if (m.dead) return;
     if (m.down > 0) { const wait = m.medic && !m.detained && (m.waitT = (m.waitT || 0) + dt) < 12; m.down -= wait ? 0 : dt; if (wait && m.down < 0.3) m.down = 0.3; // espera (un tiempo) a que Cuidados o Logística lo levante
-    if (!Nav.blockedPx(g, m.x + m.kx * dt, m.y)) m.x += m.kx * dt; else m.kx = 0; if (!Nav.blockedPx(g, m.x, m.y + m.ky * dt)) m.y += m.ky * dt; else m.ky = 0; m.kx *= 0.85; m.ky *= 0.85; if (m.down <= 0) { if (m.vip === 'port') Chars.lose(g, m, !!m.detained); if (m.detained) { m.dead = true; g.detained = (g.detained || 0) + 1; g.fac.rev.stats.detained = (g.fac.rev.stats.detained || 0) + 1; Opinion.add(g, DETAIN.op, 'detenciones', m.x, m.y); Fx.text(g, m.x, m.y - 8, I18n.t('DETENIDO'), '#9fd4ff'); } else { Sim.makeLeaver(g, m, m.fac === 'pol'); Hurt.add(g, m); } m.g.members = m.g.members.filter(x => x !== m); } return; }
+    if (!Nav.blockedPx(g, m.x + m.kx * dt, m.y)) m.x += m.kx * dt; else m.kx = 0; if (!Nav.blockedPx(g, m.x, m.y + m.ky * dt)) m.y += m.ky * dt; else m.ky = 0; m.kx *= 0.85; m.ky *= 0.85; if (m.down <= 0) { if (m.vip === 'port') Chars.lose(g, m, !!m.detained); if (m.detained) { m.dead = true; Fx.arrest(g, m); g.detained = (g.detained || 0) + 1; g.fac.rev.stats.detained = (g.fac.rev.stats.detained || 0) + 1; Opinion.add(g, DETAIN.op, 'detenciones', m.x, m.y); Fx.text(g, m.x, m.y - 8, I18n.t('DETENIDO'), '#9fd4ff'); } else { Sim.makeLeaver(g, m, m.fac === 'pol'); Hurt.add(g, m); } m.g.members = m.g.members.filter(x => x !== m); } return; }
     const gr = m.g, T = UNIT_TYPES[m.type];
     m.animT -= dt; m.atkT -= dt; m.tgtT -= dt; if (m.rangedT > 0) m.rangedT -= dt; if (m.chargeHit > 0) m.chargeHit -= dt;
     m.st = Math.min(100, m.st + dt * (gr.combatT > 0 ? 6 : 18));
@@ -2879,6 +2879,8 @@ const Fx = {
   puff(g, x, y) { const w = g.wind || { x: 0, y: 0 }; Fx.add(g, { k: 'puff', x, y, z: 0, vx: (Math.random() - 0.5) * 6 + w.x * 9, vy: -4 - Math.random() * 4 + w.y * 6, vz: 0, t: 0, T: 1.6 + Math.random(), c: Math.random() < 0.5 ? '#c9c9c9' : '#a9a9b0', r: 3 + Math.random() * 3 }); },
   flame(g, x, y, r) { const a = Math.random() * Math.PI * 2, d = Math.random() * r * 0.6; Fx.add(g, { k: 'flame', x: x + Math.cos(a) * d, y: y + Math.sin(a) * d, z: 0, vx: 0, vy: 0, vz: 18 + Math.random() * 14, t: 0, T: 0.5 + Math.random() * 0.4, c: '#ff9a2e' });
     if (Math.random() < 0.35) Fx.add(g, { k: 'puff', x, y: y - 6, z: 0, vx: (Math.random() - 0.5) * 4, vy: -8, vz: 0, t: 0, T: 2, c: '#55555c', r: 3 + Math.random() * 2 }); },
+  arrest(g, m) { if (g.demo) return; let sp = g.fac.pol.spawns[0], tx = sp ? (sp.tx + .5) * TILE : m.x, ty = sp ? (sp.ty + .5) * TILE : m.y + 50; const d = Math.hypot(tx - m.x, ty - m.y) || 1;
+    Fx.add(g, { k: 'arrest', x: m.x, y: m.y, z: 0, vx: (tx - m.x) / d * 14, vy: (ty - m.y) / d * 14, vz: 0, t: 0, T: 3.2, ty: m.type, v: m.var, v1: (m.var + 3) & 7, v2: (m.var + 5) & 7, dir: dir8(tx - m.x, ty - m.y) }); },
   text(g, x, y, s, c) { let n = 0; for (const f of g.particles) if (f.k === 'text' && f.t < 0.8 && Math.abs(f.x - x) < 34 && Math.abs(f.y - y) < 14) { if (f.s === s) return; n++; } if (n >= 2) return;
     Fx.add(g, { k: 'text', x, y: y - n * 9, z: 0, vx: 0, vy: -10, vz: 0, t: 0, T: 1.3, c, s }); },
   ring(g, x, y, r, c) { Fx.add(g, { k: 'ring', x, y, z: 0, vx: 0, vy: 0, vz: 0, t: 0, T: 0.7, c, r }); },
@@ -4340,7 +4342,7 @@ const AI = {
 // estructuras y fuente diminuta. Todo generado en el arranque.
 // =====================================================================
 const CELL = 16, CX = 8, CY = 14;
-const FRAMES = ['idle', 'walk0', 'walk1', 'walk2', 'walk3', 'windup', 'strike', 'block', 'hit', 'down'];
+const FRAMES = ['idle', 'walk0', 'walk1', 'walk2', 'walk3', 'windup', 'strike', 'block', 'hit', 'down', 'cheer'];
 const FRAME_IX = Object.fromEntries(FRAMES.map((f, i) => [f, i]));
 const OUTLINE = '#120e16';
 
@@ -4415,6 +4417,8 @@ function renderCharFrame(ctx, ox, oy, type, pal, dir, frame) {
     // ataque y defensa
     if (frame === 'windup') { if (side) { rows[5][4] = 'T'; rows[6][4] = 'T'; rows[7][4] = 'T'; rows[2][1] = 'K'; rows[3][1] = 'A'; rows[4][1] = 'A'; } else { rows[7][7] = '.'; rows[6][7] = '.'; rows[5][7] = 'A'; rows[4][7] = 'A'; rows[3][7] = 'K'; } }
     if (frame === 'strike') { if (side) { rows[5][4] = 'T'; rows[6][4] = 'T'; rows[7][4] = 'T'; rows[5][5] = 'A'; rows[5][6] = 'A'; rows[5][7] = 'K'; } else if (!back) { rows[7][7] = 'A'; rows[8][7] = 'A'; rows[9][7] = 'K'; } else { rows[3][7] = 'A'; rows[2][7] = 'K'; } }
+    if (frame === 'cheer' && !side) { for (const x of [0, 7]) { rows[5][x] = '.'; rows[6][x] = '.'; rows[7][x] = '.'; rows[4][x] = 'A'; rows[3][x] = 'A'; rows[2][x] = 'K'; } } // brazos en alto: aplausos
+    if (frame === 'cheer' && side) { rows[5][4] = 'T'; rows[6][4] = 'T'; rows[7][4] = 'T'; rows[3][4] = 'A'; rows[2][4] = 'A'; rows[1][4] = 'K'; }
     if (frame === 'block') { if (side) { rows[3][5] = 'K'; rows[4][5] = 'A'; rows[5][5] = 'A'; } else if (!back) { rows[5][0] = '.'; rows[6][0] = '.'; rows[7][0] = '.'; rows[5][7] = '.'; rows[6][7] = '.'; rows[7][7] = '.'; for (let x = 1; x <= 6; x++) rows[5][x] = 'A'; rows[5][3] = 'K'; rows[5][4] = 'K'; } }
     const dy = frame === 'hit' ? 0 : 0, dx = frame === 'hit' ? -1 : 0;
     for (let y = 0; y < 12; y++) for (let x = 0; x < 8; x++) { const ch = rows[y][x]; if (ch === '.') continue;
@@ -4847,6 +4851,9 @@ const R = {
       else if (p.k === 'puff') { const k = p.t / p.T; const r = Math.round(p.r * (0.6 + k)); b.fillStyle = p.c; b.globalAlpha = (1 - k) * 0.75; R.pixCircle(b, Math.round(p.x), Math.round(p.y - k * 6), r); b.globalAlpha = 1; }
       else if (p.k === 'flame') { const k = p.t / p.T; b.fillStyle = k < 0.3 ? '#fff0a0' : k < 0.6 ? '#ffb030' : '#e04a20'; b.fillRect(Math.round(p.x), Math.round(p.y - p.z), k < 0.5 ? 2 : 1, k < 0.5 ? 2 : 1); }
       else if (p.k === 'text') drawTiny(b, p.s, p.x - tinyWidth(p.s) / 2, p.y - p.t * 10, p.c, '#000');
+      else if (p.k === 'arrest') { // dos agentes se llevan a la persona detenida
+        const fr = FRAME_IX['walk' + (Math.floor(p.t * 8) & 3)], X = Math.round(p.x) - CX, Y = Math.round(p.y) - CY; b.globalAlpha = p.t > p.T - 0.6 ? Math.max(0, (p.T - p.t) / 0.6) : 1;
+        b.drawImage(Sprites.char('agentes', p.v1), fr * CELL, p.dir * CELL, CELL, CELL, X - 5, Y - 1, CELL, CELL); b.drawImage(Sprites.char(p.ty, p.v), fr * CELL, p.dir * CELL, CELL, CELL, X, Y, CELL, CELL); b.drawImage(Sprites.char('agentes', p.v2), fr * CELL, p.dir * CELL, CELL, CELL, X + 5, Y + 1, CELL, CELL); b.globalAlpha = 1; }
       else if (p.k === 'ring') { const r = Math.round(p.r * (p.t / p.T)); b.fillStyle = p.c; for (let a = 0; a < 40; a++) b.fillRect(Math.round(p.x + Math.cos(a / 40 * 6.283) * r), Math.round(p.y + Math.sin(a / 40 * 6.283) * r * 0.7), 1, 1); } }
     for (const pr of g.projectiles) { const X = Math.round(pr.x), Y = Math.round(pr.y - pr.z);
       b.fillStyle = 'rgba(0,0,0,0.35)'; b.fillRect(X - 1, Math.round(pr.y) + 6, pr.kind === 'stone' ? 2 : 3, 1);
@@ -4932,6 +4939,7 @@ const R = {
   drawMember(b, m, g) {
     const sh = Sprites.char(m.type, m.var); let fr;
     if (m.down > 0) fr = FRAME_IX.down; else if (m.anim === 'walk') fr = FRAME_IX['walk' + (Math.floor(m.phase) & 3)]; else fr = FRAME_IX[m.anim] != null ? FRAME_IX[m.anim] : 0;
+    if (m.g && m.g.cheerT > g.t && !(m.down > 0) && m.anim !== 'windup' && m.anim !== 'strike' && ((m.id + Math.floor(performance.now() / 260)) & 1)) fr = FRAME_IX.cheer; // la asamblea dice sí
     const X = Math.round(m.x) - CX, Y = Math.round(m.y) - CY;
     // sombra
     b.fillStyle = 'rgba(0,0,0,0.3)'; b.fillRect(X + CX - 3, Y + CY + 1, 7, 1);
@@ -6408,17 +6416,42 @@ const Net = {
   gather(pc) { if (pc.iceGatheringState === 'complete') return Promise.resolve(); return new Promise(res => { const t = setTimeout(res, NET.gatherMs); pc.addEventListener('icegatheringstatechange', () => { if (pc.iceGatheringState === 'complete') { clearTimeout(t); res(); } }); }); },
   newPc() { Net.close(); const pc = new RTCPeerConnection({ iceServers: [{ urls: NET.stun }] }); Net.pc = pc; return pc; },
   close() { try { if (Net.ch) Net.ch.onclose = null; if (Net.pc) Net.pc.close(); } catch (e) { } Net.pc = null; Net.ch = null; },
-  async host(cfg) { const pc = Net.newPc(), ch = pc.createDataChannel('matxinada', { ordered: true }); Net.wire(ch, cfg);
+  async host(cfg) { Net.isHost = true; const pc = Net.newPc(), ch = pc.createDataChannel('matxinada', { ordered: true }); Net.wire(ch, cfg);
     await pc.setLocalDescription(await pc.createOffer()); await Net.gather(pc); return Net.enc({ v: 1, sdp: pc.localDescription.sdp }); },
   async accept(code) { const o = Net.dec(code); await Net.pc.setRemoteDescription({ type: 'answer', sdp: o.sdp }); },
   async join(code) { const o = Net.dec(code), pc = Net.newPc(); pc.ondatachannel = e => Net.wire(e.channel, null);
     await pc.setRemoteDescription({ type: 'offer', sdp: o.sdp }); await pc.setLocalDescription(await pc.createAnswer()); await Net.gather(pc); return Net.enc({ v: 1, sdp: pc.localDescription.sdp }); },
-  wire(ch, cfg) { Net.ch = ch;
-    ch.onopen = () => { if (cfg) { Net.send({ t: 'start', cfg }); Net.begin(cfg, cfg.net.host); } };
+  wire(ch, cfg, recon) { Net.ch = ch; Net.big = {};
+    ch.onopen = () => { if (recon) { Net.down = false; Menus.closeModal(); Net.resync('reconexión'); return; } if (cfg) { Net.send({ t: 'start', cfg }); Net.begin(cfg, cfg.net.host); } };
     ch.onmessage = e => { try { Net.msg(JSON.parse(e.data)); } catch (err) { console.warn('en línea: mensaje no válido', err); } };
     ch.onclose = () => Net.lost(); },
-  msg(m) { if (m.t === 'start') { Net.begin(m.cfg, enemyOf(m.cfg.net.host)); return; } const S = Net.st; if (!S) return;
-    if (m.t === 'turn') S.theirs.set(m.n, m.c); else if (m.t === 'hash') { S.hashT.set(m.n, m.h); Net.checkHash(m.n); } else if (m.t === 'bye') Net.lost(true); },
+  msg(m) { if (m.t === 'start') { Net.isHost = false; Net.begin(m.cfg, enemyOf(m.cfg.net.host)); return; }
+    if (m.t === 'big') { const B = Net.big[m.id] || (Net.big[m.id] = []); B[m.i] = m.d; if (B.filter(x => x != null).length === m.n) { delete Net.big[m.id]; Net.msg(JSON.parse(B.join(''))); } return; }
+    if (m.t === 'snap') { Net.applySnap(m); return; } const S = Net.st; if (!S) return;
+    if ((m.ep || 0) !== (S.ep || 0)) return; // mensajes de antes de resincronizar
+    if (m.t === 'turn') S.theirs.set(m.n, m.c); else if (m.t === 'hash') { S.hashT.set(m.n, m.h); Net.checkHash(m.n); } else if (m.t === 'resyncReq') { if (Net.isHost) Net.resync('desincronización'); } else if (m.t === 'bye') Net.lost(true); },
+  // mensajes grandes (el estado completo de la partida) en trozos
+  sendBig(o) { const s = JSON.stringify(o), id = Math.random().toString(36).slice(2), n = Math.ceil(s.length / 60000); for (let i = 0; i < n; i++) Net.send({ t: 'big', id, i, n, d: s.slice(i * 60000, (i + 1) * 60000) }); },
+  // resincronizar: quien creó la partida envía el estado completo y los DOS equipos lo cargan (así arrancan idénticos)
+  resync(why) { const S = Net.st; if (!S || !Net.isHost || !G) return; const me = G.cfg.faction; G.cfg.faction = G.net.fac0; let s; try { s = Saves.serialize(G); } finally { G.cfg.faction = me; }
+    const sn = { t: 'snap', s, turn: S.turn, ep: (S.ep || 0) + 1, why }; Net.sendBig(sn); Net.applySnap(sn); },
+  applySnap(sn) { const S = Net.st, me = S ? S.me : (G && G.cfg.faction), fac0 = G && G.net ? G.net.fac0 : 'rev', cam = { x: R.cam.x, y: R.cam.y, z: R.cam.z };
+    let g; try { g = Saves.load(JSON.parse(JSON.stringify(sn.s))); } catch (e) { console.warn('en línea: no se pudo cargar el estado', e); return; }
+    G = g; for (const f of ['rev', 'pol']) G.fac[f].ai = false; G.net = { fac0 }; G.cfg.faction = me; G.speed = 1; G.paused = false; Game.enter(); R.cam.z = cam.z; R.fitBuf(); R.cam.x = cam.x; R.cam.y = cam.y; R.clampCam();
+    const N = Net.st = { me, turn: sn.turn, ep: sn.ep, mine: new Map(), theirs: new Map(), pend: [], hashM: new Map(), hashT: new Map(), desync: false };
+    for (let n = sn.turn; n < sn.turn + NET.delay; n++) { N.mine.set(n, []); N.theirs.set(n, []); } Net.down = false; Menus.closeModal();
+    Sim.note(G, I18n.t(sn.why === 'reconexión' ? 'En línea: reconectados; la partida sigue donde estaba' : 'En línea: partidas resincronizadas'), 'good'); },
+  async rehost() { const pc = Net.newPc(), ch = pc.createDataChannel('matxinada', { ordered: true }); Net.wire(ch, null, true);
+    await pc.setLocalDescription(await pc.createOffer()); await Net.gather(pc); return Net.enc({ v: 1, sdp: pc.localDescription.sdp }); },
+  reconMenu() { const host = Net.isHost;
+    Menus.modal(`<h2>${I18n.t('Se ha cortado la conexión')}</h2><p class="dim">${I18n.t(host ? 'La partida está en pausa. Crea un código nuevo, pásaselo al rival y pega su respuesta.' : 'La partida está en pausa. Pide al rival un código nuevo, pégalo aquí y pásale tu respuesta.')}</p>
+      ${host ? '<div class="row"><button id="rcHost">Crear código</button></div><textarea id="rcOffer" rows="3" readonly style="width:100%"></textarea><textarea id="rcAns" rows="3" placeholder="Respuesta del rival" style="width:100%"></textarea><div class="row"><button id="rcAcc">Conectar</button></div>'
+        : '<textarea id="rcIn" rows="3" placeholder="Código del rival" style="width:100%"></textarea><div class="row"><button id="rcJoin">Responder</button></div><textarea id="rcOut" rows="3" readonly style="width:100%"></textarea>'}<div id="rcLog" class="dim"></div>`,
+      [['Abandonar la partida', () => { Net.down = false; Menus.closeModal(); Net.lost(true); }]], true);
+    const log = t => { $('rcLog').textContent = I18n.t(t); };
+    if (host) { $('rcHost').onclick = async () => { log('Preparando la conexión…'); try { $('rcOffer').value = await Net.rehost(); log('Pasa este código al rival y pega abajo su respuesta'); } catch (e) { log(e.message); } };
+      $('rcAcc').onclick = async () => { try { await Net.accept($('rcAns').value); log('Conectando…'); } catch (e) { log('Código no válido: ' + e.message); } }; }
+    else $('rcJoin').onclick = async () => { log('Preparando la respuesta…'); try { $('rcOut').value = await Net.join($('rcIn').value); log('Pasa tu respuesta al rival; la partida sigue al conectar'); } catch (e) { log('Código no válido: ' + e.message); } }; },
   begin(cfg, me) { const vm = MapLib.getVM(cfg.mapId); if (!vm) { Menus.alert('No se encuentra el mapa de la partida.'); return; }
     const S = Net.st = { me, turn: 0, mine: new Map(), theirs: new Map(), pend: [], hashM: new Map(), hashT: new Map(), desync: false };
     for (let n = 0; n < NET.delay; n++) { S.mine.set(n, []); S.theirs.set(n, []); }
@@ -6429,7 +6462,7 @@ const Net = {
   fake(key) { if (key === 'Cover.holdBehind') return []; if (key === 'Asamblea.propose') return { si: 0, mitad: 0, no: 0 };
     if (['Sim.recruit', 'Groups.split', 'Groups.merge', 'Abil.request', 'Build.place', 'Drone.launch'].includes(key)) return { ok: true, net: true }; return null; },
   runTurn(g) { const S = Net.st, n = S.turn;
-    if (!S.mine.has(n + NET.delay)) { const c = S.pend; S.pend = []; S.mine.set(n + NET.delay, c); Net.send({ t: 'turn', n: n + NET.delay, c }); }
+    if (!S.mine.has(n + NET.delay)) { const c = S.pend; S.pend = []; S.mine.set(n + NET.delay, c); Net.send({ t: 'turn', n: n + NET.delay, c, ep: S.ep || 0 }); }
     if (!S.theirs.has(n) || !S.mine.has(n)) return false;
     const me = g.cfg.faction; g.cfg.faction = g.net.fac0; // la simulación corre igual en los dos equipos
     try { const all = S.mine.get(n).concat(S.theirs.get(n)).sort((a, b) => a.by === b.by ? 0 : a.by === 'rev' ? -1 : 1);
@@ -6437,14 +6470,14 @@ const Net = {
       for (let i = 0; i < NET.turn && !g.over; i++) Sim.step(g); }
     finally { Net.applying = false; g.cfg.faction = me; }
     S.mine.delete(n); S.theirs.delete(n); S.turn++;
-    if (n % 30 === 0) { const h = Net.hash(g); S.hashM.set(n, h); Net.send({ t: 'hash', n, h }); Net.checkHash(n); }
+    if (n % 30 === 0) { const h = Net.hash(g); S.hashM.set(n, h); Net.send({ t: 'hash', n, h, ep: S.ep || 0 }); Net.checkHash(n); }
     if (g.over && !g.netFinal) { g.netFinal = true; g.over.player = me; g.over.win = g.over.winner === me; Timeline.snap(g); Rec.store(g); UI.showEnd(g); }
     return true; },
   hash(g) { let h = g.rng.s >>> 0; for (const m of g.members) h = (Math.imul(h, 31) + Math.round(m.x * 10) + Math.round(m.y * 10) * 7) >>> 0; return h + ':' + g.groups.length + ':' + g.tick; },
-  checkHash(n) { const S = Net.st; if (!S || !S.hashM.has(n) || !S.hashT.has(n)) return; if (S.hashM.get(n) !== S.hashT.get(n) && !S.desync) { S.desync = true; Sim.note(G, 'En línea: las dos partidas se han separado (desincronización); lo que veis ya no coincide', 'bad'); } S.hashM.delete(n); S.hashT.delete(n); },
+  checkHash(n) { const S = Net.st; if (!S || !S.hashM.has(n) || !S.hashT.has(n)) return; if (S.hashM.get(n) !== S.hashT.get(n) && !S.desync) { S.desync = true; if (Net.isHost) Net.resync('desincronización'); else Net.send({ t: 'resyncReq', ep: S.ep || 0 }); S.hashM.delete(n); S.hashT.delete(n); return; Sim.note(G, 'En línea: las dos partidas se han separado (desincronización); lo que veis ya no coincide', 'bad'); } S.hashM.delete(n); S.hashT.delete(n); },
   send(m) { try { if (Net.ch && Net.ch.readyState === 'open') Net.ch.send(JSON.stringify(m)); } catch (e) { } },
-  lost(bye) { const g = G; Net.st = null; if (g && g.net && !g.over) { g.over = { winner: null, why: bye ? 'El rival ha abandonado la partida' : 'Se ha perdido la conexión con el rival', t: g.t, player: g.cfg.faction, win: false }; g.netFinal = true; UI.showEnd(g); } },
-  loop(dt) { const L = Game.loop; if (!Net.st || G.over) return; if (G.paused) { Net.wait = false; return; } L.acc += dt; let k = 0; Net.wait = false;
+  lost(bye) { const g = G; if (!bye && g && g.net && !g.over && Net.st) { Net.down = true; g.paused = true; Net.reconMenu(); return; } Net.down = false; Net.st = null; if (g && g.net && !g.over) { g.over = { winner: null, why: bye ? 'El rival ha abandonado la partida' : 'Se ha perdido la conexión con el rival', t: g.t, player: g.cfg.faction, win: false }; g.netFinal = true; UI.showEnd(g); } },
+  loop(dt) { const L = Game.loop; if (!Net.st || G.over || Net.down) return; if (G.paused) { Net.wait = false; return; } L.acc += dt; let k = 0; Net.wait = false;
     while (L.acc >= NET.turn * TICK && k < 4) { if (!Net.runTurn(G)) { Net.wait = true; break; } L.acc -= NET.turn * TICK; k++; }
     if (L.acc > 0.3) L.acc = 0.3;
     $('fps').hidden = !Net.wait && !Settings.v.fps; if (Net.wait) $('fps').textContent = I18n.t('Esperando al rival…'); },
@@ -7084,6 +7117,9 @@ function privatePatios(md) {
 // Lo que no está en la lista se queda en castellano.
 // =====================================================================
 const EU = {
+  'Se ha cortado la conexión': 'Konexioa eten da', 'La partida está en pausa. Crea un código nuevo, pásaselo al rival y pega su respuesta.': 'Partida pausan dago. Sortu kode berri bat, pasatu aurkariari eta itsatsi bere erantzuna.', 'La partida está en pausa. Pide al rival un código nuevo, pégalo aquí y pásale tu respuesta.': 'Partida pausan dago. Eskatu aurkariari kode berri bat, itsatsi hemen eta pasatu zure erantzuna.',
+  'Crear código': 'Kodea sortu', 'Respuesta del rival': 'Aurkariaren erantzuna', 'Código del rival': 'Aurkariaren kodea', 'Abandonar la partida': 'Partida utzi', 'Pasa tu respuesta al rival; la partida sigue al conectar': 'Pasatu zure erantzuna aurkariari; partidak jarraitzen du konektatzean',
+  'En línea: reconectados; la partida sigue donde estaba': 'Linean: berriro konektatuta; partidak zegoen lekutik jarraitzen du', 'En línea: partidas resincronizadas': 'Linean: partidak berriro sinkronizatuta',
   'Música de tensión (por capas, según cómo vaya la jornada)': 'Tentsio-musika (geruzaka, eguna nola doan)',
   '¡PRIMER CHOQUE!': 'LEHEN TALKA!', '¡DETIENEN A LA PORTAVOZ!': 'BOZERAMAILEA ATXILOTU DUTE!', '¡LA ASAMBLEA DICE SÍ!': 'BATZARRAK BAIETZ DIO!', 'HORA PUNTA': 'PUNTAKO ORDUA', 'ORDEN DE DESALOJO': 'HUSTEKO AGINDUA', 'RETIRAN LA SENTADA': 'ESERIALDIA KENTZEN DUTE', 'Momentos destacados (un instante de cámara lenta en lo importante)': 'Une nabarmenak (kamera geldoko une bat garrantzitsuan)',
   'Copiar enlace de la repetición': 'Errepikapenaren esteka kopiatu', 'Copiar enlace': 'Esteka kopiatu', 'Copia este enlace:': 'Kopiatu esteka hau:', 'Enlace copiado: quien lo abra verá la repetición (# KB)': 'Esteka kopiatuta: irekitzen duenak errepikapena ikusiko du (# KB)',
@@ -8074,7 +8110,7 @@ const Asamblea = {
       if (res === 'mitad') { const s = tot(gr) >= 8 ? Groups.split(g, gr) : { ok: false }; if (s.ok) doers = [s.ng]; else res = r < p + 0.15 ? 'si' : 'no'; }
       out[res]++;
       if (res === 'no') { gr.morale = Math.max(0, gr.morale - 3); }
-      else for (const d of doers) { Asamblea.exec(g, d, kind, x, y); d.morale = Math.min(100, d.morale + 4); d.asmT = g.t + ASM.boost; d.cohesion = Math.min(1, (d.cohesion || 0.5) + 0.1); }
+      else for (const d of doers) { Asamblea.exec(g, d, kind, x, y); d.morale = Math.min(100, d.morale + 4); d.asmT = g.t + ASM.boost; d.cohesion = Math.min(1, (d.cohesion || 0.5) + 0.1); d.cheerT = g.t + 2.5; }
       if (res === 'si' && gr.fac === g.cfg.faction && tot(gr) >= 150) Moment.fire(g, 'asm', gr.x, gr.y);
       if (gr.fac === g.cfg.faction && !g.demo) Fx.text(g, gr.x, gr.y - 34, I18n.t(res === 'si' ? '¡SÍ!' : res === 'mitad' ? 'MITAD' : 'NO'), res === 'si' ? '#7dffb0' : res === 'mitad' ? '#ffe14d' : '#ff7050'); }
     if (out.si + out.mitad) g.fac.rev.stats.asmOk = (g.fac.rev.stats.asmOk || 0) + 1;
@@ -9123,6 +9159,12 @@ es: `<h1>MATXINADA · Instrucciones</h1>
 <p>Algunas ventanas tienen a alguien grabando con el móvil (un destello blanco). Lo que pasa delante pesa un 40 % más en la opinión pública.</p>
 <h2>Campaña de ciudad: decisiones y personajes</h2>
 <p>Entre un día y otro hay que tomar dos decisiones (pagar fianzas o comprar material, ir a la reunión del Ayuntamiento o dar plantón, horas extra, rueda de prensa…). Lo que elijas cambia cómo empieza el día siguiente. Los personajes ganan rasgos según lo que pase: una portavoz que gana sin caer se vuelve <b>carismática</b> (la asamblea le hace más caso), la fotógrafa que capta un escándalo queda <b>premiada</b>, la abogada que saca a muchos detenidos se vuelve <b>implacable</b>, y el comisario puede acabar <b>condecorado</b> o <b>cuestionado</b>. Al final de cada partida y de la campaña hay un epílogo: qué pasó después.</p>
+<h2>Compartir repeticiones con un enlace</h2>
+<p>Al acabar una partida en el mapa generado, <b>Copiar enlace de la repetición</b> (en la pantalla final, o en Más modos → Repeticiones) copia una dirección que contiene la partida entera, comprimida. Quien la abra ve la repetición en su navegador, sin servidor de por medio. Las partidas en mapas reales no caben en un enlace: para esas está «Descargar».</p>
+<h2>Momentos destacados y música</h2>
+<p>En los momentos clave (el primer choque, la detención de la portavoz, una asamblea grande que dice sí, la hora punta, una orden de desalojo, la primera sentada retirada a pulso) el juego se ralentiza un instante, acerca la cámara y lo anuncia. La música se genera por capas: un pulso grave aparece con la tensión, un bajo cuando la cosa se calienta y cuerdas en el clímax. Las dos cosas se pueden desactivar en Ajustes.</p>
+<h2>En línea: cortes y desincronizaciones</h2>
+<p>Si las dos partidas se separan, quien creó la partida envía el estado completo y las dos siguen idénticas desde ahí. Si se corta la conexión, la partida se queda en pausa: quien la creó pulsa <b>Crear código</b>, el rival lo pega y responde, y se sigue donde estaba.</p>
 <h2>Sucesos de la jornada</h2>
 <p>Un «director» vigila el ritmo de la partida. Si se queda plana, pasa algo: un concierto improvisado, un partido en la tele (media calle se va al bar), un atasco que retrasa a la policía, una cacerolada, los comerciantes que protestan o un vídeo viral. Si se desmadra, llega la pausa para el bocadillo. Hacia el 70 % del tiempo llega la <b>hora punta</b>: mucha gente sale del trabajo y la policía recibe refuerzos. Los sucesos ayudan un poco a quien va por detrás.</p>
 <h2>Antes de cargar</h2>
@@ -9539,6 +9581,12 @@ eu: `<h1>MATXINADA · Argibideak</h1>
 <p>Leiho batzuetan norbait mugikorrarekin grabatzen ari da (distira zuria). Aurrean gertatzen denak % 40 gehiago balio du iritzi publikoan.</p>
 <h2>Hiriko kanpaina: erabakiak eta pertsonaiak</h2>
 <p>Egun batetik bestera bi erabaki hartu behar dira (fidantzak ordaindu edo materiala erosi, Udalaren bilerara joan edo plantoia, aparteko orduak, prentsaurrekoa…). Aukeratzen duzunak hurrengo eguneko hasiera aldatzen du. Pertsonaiek ezaugarriak irabazten dituzte: erori gabe irabazten duen bozeramailea <b>karismatikoa</b> bihurtzen da, eskandalu bat harrapatzen duen argazkilaria <b>saritua</b>, atxilotu asko ateratzen dituen abokatua <b>gupidagabea</b>, eta komisarioa <b>dominaduna</b> edo <b>zalantzan</b> gera daiteke. Partida eta kanpaina bakoitzaren amaieran epilogoa dago: zer gertatu zen gero.</p>
+<h2>Errepikapenak esteka batekin partekatu</h2>
+<p>Sortutako mapako partida bat amaitzean, <b>Copiar enlace de la repetición</b> botoiak (amaierako pantailan edo Más modos → Repeticiones atalean) partida osoa konprimituta duen helbide bat kopiatzen du. Irekitzen duenak errepikapena ikusten du bere nabigatzailean, zerbitzaririk gabe. Benetako mapetako partidak ez dira esteka batean sartzen: horietarako «Descargar» dago.</p>
+<h2>Une nabarmenak eta musika</h2>
+<p>Une garrantzitsuetan (lehen talka, bozeramailearen atxiloketa, baiezkoa ematen duen batzar handi bat, puntako ordua, husteko agindu bat, banan-banan kendutako lehen eserialdia) jokoa une batez moteltzen da, kamera hurbiltzen du eta iragartzen du. Musika geruzaka sortzen da: pultsu baxu bat tentsioarekin, baxu bat giroa berotzen denean eta hariak klimaxean. Biak Ezarpenetan desaktibatu daitezke.</p>
+<h2>Linean: etenak eta desinkronizazioak</h2>
+<p>Bi partidak bereizten badira, partida sortu duenak egoera osoa bidaltzen du eta biek berdin jarraitzen dute handik aurrera. Konexioa eteten bada, partida pausan geratzen da: sortu duenak <b>Crear código</b> sakatzen du, aurkariak itsatsi eta erantzuten du, eta zegoen lekutik jarraitzen da.</p>
 <h2>Eguneko gertaerak</h2>
 <p>«Zuzendari» batek partidaren erritmoa zaintzen du. Geldo geratzen bada, zerbait gertatzen da: bat-bateko kontzertua, partida telebistan, polizia atzeratzen duen auto-ilara, kazerolada, merkatarien protesta edo bideo birala. Gehiegi berotzen bada, ogitartekoaren atsedenaldia dator. Denboraren % 70 inguruan <b>puntako ordua</b> iristen da. Gertaerek pixka bat laguntzen diote atzetik doanari.</p>
 <h2>Kargatu aurretik</h2>
