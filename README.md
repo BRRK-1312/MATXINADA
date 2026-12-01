@@ -2,7 +2,7 @@
 
 Estrategia urbana en tiempo real con pausa táctica: revuelta contra policía en una ciudad en pixel art. Castellano y euskera. Todo el juego es **un único archivo HTML** que funciona sin servidor.
 
-**Para jugar:** descarga [`dist/matxinada.html`](dist/matxinada.html) y ábrelo en el navegador.
+**Para jugar:** [brrk-1312.github.io/MATXINADA](https://brrk-1312.github.io/MATXINADA/), o descarga [`dist/matxinada.html`](dist/matxinada.html) y ábrelo en el navegador.
 
 ## Estructura
 
@@ -39,3 +39,8 @@ npm run online       # dos navegadores conectados en línea, comprueba la sincro
 ## Reglas para no romper el determinismo
 
 La simulación usa `g.rng` (semilla). Los efectos solo visuales usan `Math.random()`. Nada que dependa de ajustes del jugador (efectos reducidos, idioma, cámara) puede consumir `g.rng`, o se romperán las repeticiones y el juego en línea. Toda acción del jugador que cambie la partida debe pasar por una función incluida en `Rec.WRAP`.
+
+## Publicación y pruebas automáticas
+
+- `.github/workflows/pages.yml` construye el juego y lo publica en GitHub Pages cada vez que cambia `main`. Requisito, una sola vez: *Settings → Pages → Build and deployment → Source: GitHub Actions*.
+- `.github/workflows/pruebas.yml` pasa `npm test` en cada pull request y comprueba que `dist/` está al día con `src/`.
