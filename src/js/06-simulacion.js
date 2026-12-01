@@ -359,10 +359,12 @@ const Sim = {
     if (gr.morale < 12 && ot !== 'fight' && ot !== 'attack') radius = 8;
     for (const c of g.clouds) if (c.fac !== m.fac && dist2(m.x, m.y, c.x, c.y) < c.r * c.r) { radius *= 0.5; break; }
     const pref = ot === 'attack' ? o.gid : null;
-    if (m.target && m.target.m) { const e = m.target.m; if (!e.dead && !e.down && dist(e.x, e.y, m.x, m.y) < radius + 8 && (!pref || e.g.id === pref || g.rng.next() < 0.7)) return; }
+    // a una sentada solo se la carga si se ordena atacar a ese grupo en concreto
+    const sitOk = e => !(m.fac === 'pol' && e.g && e.g.sit && !(pref && e.g.id === pref));
+    if (m.target && m.target.m) { const e = m.target.m; if (!e.dead && !e.down && sitOk(e) && dist(e.x, e.y, m.x, m.y) < radius + 8 && (!pref || e.g.id === pref || g.rng.next() < 0.7)) return; }
     let best = null, bd = Infinity;
     Sim.near(g, m.x, m.y, radius, e => {
-      if (e.fac === m.fac || e.dead || e.down) return;
+      if (e.fac === m.fac || e.dead || e.down || !sitOk(e)) return;
       let d = dist2(e.x, e.y, m.x, m.y); if (pref && e.g.id === pref) d *= 0.4;
       // reparto de objetivos: preferir enemigos menos atacados
       if (d < bd) { if (!Nav.los(g, m.x, m.y, e.x, e.y, 'move')) return; bd = d; best = e; }
