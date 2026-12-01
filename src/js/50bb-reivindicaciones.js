@@ -31,14 +31,14 @@ const Dem = {
       n = Math.min(2, n); r.p += 0.025 * n; if (n && g.tick % 300 < 30) Opinion.add(g, -0.3 * n, 'metro cortado'); }
     return r; },
   // los heridos de la revuelta indignan más si lo que se defiende es el ambulatorio
-  onHurt(g, m) { const P = g.press; if (!P || Press.dem(g).k !== 'ambulatorio' || m.fac !== 'rev') return; P.pres = Math.min(100, P.pres + 0.12); },
+  onHurt(g, m) { const P = g.press; if (!P || Press.dem(g).k !== 'ambulatorio' || m.fac !== 'rev') return; P.pres = Math.min(100, P.pres + 0.06); },
   onEvict(g, L) { const P = g.press; if (!P || Press.dem(g).k !== 'gaztetxe' || L.kind !== 'gazte') return; P.pres = Math.max(0, P.pres - 12); P.norm = Math.min(100, P.norm + 6);
     Sim.note(g, 'Han desalojado el gaztetxe: la reivindicación se queda sin su casa (presión −12)', g.cfg.faction === 'rev' ? 'bad' : 'good'); },
   // suceso propio de la reivindicación (lo lanza el pulso de la jornada)
   fire(g) { const P = g.press, D = Press.dem(g), E = DEM_EV[D.k]; if (!E || P.evDone) return false; P.evDone = true;
     const sid = (P.spots || [])[Math.floor(g.rng.next() * Math.max(1, (P.spots || []).length))], S = sid != null ? g.sectors[sid] : null, H = S ? Sectors.heartPx(S) : null;
     if (E.dur && !S) return false;
-    if (D.k === 'ambulatorio') { for (const q of groupsOf(g, 'rev')) q.morale = Math.min(100, q.morale + 10); P.pres = Math.min(100, P.pres + 5); Opinion.add(g, 3, 'batas blancas'); }
+    if (D.k === 'ambulatorio') { for (const q of groupsOf(g, 'rev')) q.morale = Math.min(100, q.morale + 8); P.pres = Math.min(100, P.pres + 3); Opinion.add(g, 2, 'batas blancas'); }
     else if (D.k === 'billete') { if (g.pulso) { g.pulso.arrK = 1.6; g.pulso.arrUntil = g.t + 120; } P.pres = Math.min(100, P.pres + 4); }
     if (E.dur) P.task = { k: E.k, sid, until: g.t + E.dur };
     const txt = E.name + ': ' + E.text.replace('{}', S ? S.name.replace(/ · \d+$/, '') : 'el barrio');
