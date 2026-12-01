@@ -8,7 +8,7 @@ const Cons = {
     if (P === 'pol') {
       if (C && C.k === 'nocarga') out.push('La Delegación ha pedido no cargar: te desautorizará (−30 de presupuesto)');
       if (C && C.k === 'imagen' && press) out.push('La Delegación ha pedido no cargar ante la prensa: te desautorizará');
-      const ch = g.chars, n = ch && ch.nid != null && (g.npcs || []).find(q => q.id === ch.nid); if (n && dist2(n.x, n.y, tx, ty) < 60 * 60) out.push('La fotógrafa ' + ch.foto + ' está ahí: escándalo (opinión +5 para la revuelta)');
+      const ch = g.chars, n = ch && ch.nid != null && (g.npcs || []).find(q => q.id === ch.nid); if (n && dist2(n.x, n.y, tx, ty) < 60 * 60) out.push('La fotógrafa ' + ch.foto + ' está ahí: escándalo (opinión +4 para la revuelta)');
       if (tgt && tgt.sit) out.push('Carga contra una sentada: la ciudad se pondrá del lado de la revuelta');
       if (g.esc && !Protocol.legal(g)) out.push('Sin aviso de disolución cumplido: la carga cuesta opinión'); }
     else if (g.phase && g.phase.k === 'conc' && !g.phase.first) out.push('Golpear primero en la concentración: la policía sube la alerta y la opinión se vuelve en contra');
