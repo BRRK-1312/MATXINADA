@@ -190,7 +190,7 @@ const AI = {
       if (want && want !== gr.form && g.t - (gr.aiFormT || -99) > 4) { gr.aiFormT = g.t; Form.set(g, gr, want); } }
     if (calm) return;
     // 2) flanqueo: con un rival trabado de frente, otro grupo libre lo rodea y le ataca por detrás
-    if (D.focus >= 0.55 && g.t - (st.flankT || -99) > 12) for (const k of vis) { const e = k.g; if (!(e.combatT > 0) || e.alive < 4) continue;
+    if (D.focus >= 0.55 && g.t - (st.flankT || -99) > 12) for (const k of vis) { const e = k.g; if (!(e.combatT > 0) || e.alive < 4) continue; if (f === 'pol' && combat[0] && AI.restrain(g, combat[0], e)) continue;
       const front = combat.filter(q => q.combatT > 0 && dist(q.x, q.y, e.x, e.y) < 50); if (!front.length) continue;
       const free = combat.filter(q => q.combatT <= 0 && !front.includes(q) && q.morale > 50 && !q.trapped && dist(q.x, q.y, e.x, e.y) < 260 && (!st.tasks[q.id] || st.tasks[q.id].kind !== 'retreat')).sort((a, b) => dist(a.x, a.y, e.x, e.y) - dist(b.x, b.y, e.x, e.y))[0];
       if (!free) continue; const bx = e.x - Math.cos(e.head) * 34, by = e.y - Math.sin(e.head) * 34; if (Nav.blockedPx(g, bx, by)) continue;
