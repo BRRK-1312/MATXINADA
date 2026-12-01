@@ -10,6 +10,8 @@ const Fx = {
   puff(g, x, y) { const w = g.wind || { x: 0, y: 0 }; Fx.add(g, { k: 'puff', x, y, z: 0, vx: (Math.random() - 0.5) * 6 + w.x * 9, vy: -4 - Math.random() * 4 + w.y * 6, vz: 0, t: 0, T: 1.6 + Math.random(), c: Math.random() < 0.5 ? '#c9c9c9' : '#a9a9b0', r: 3 + Math.random() * 3 }); },
   flame(g, x, y, r) { const a = Math.random() * Math.PI * 2, d = Math.random() * r * 0.6; Fx.add(g, { k: 'flame', x: x + Math.cos(a) * d, y: y + Math.sin(a) * d, z: 0, vx: 0, vy: 0, vz: 18 + Math.random() * 14, t: 0, T: 0.5 + Math.random() * 0.4, c: '#ff9a2e' });
     if (Math.random() < 0.35) Fx.add(g, { k: 'puff', x, y: y - 6, z: 0, vx: (Math.random() - 0.5) * 4, vy: -8, vz: 0, t: 0, T: 2, c: '#55555c', r: 3 + Math.random() * 2 }); },
+  arrest(g, m) { if (g.demo) return; let sp = g.fac.pol.spawns[0], tx = sp ? (sp.tx + .5) * TILE : m.x, ty = sp ? (sp.ty + .5) * TILE : m.y + 50; const d = Math.hypot(tx - m.x, ty - m.y) || 1;
+    Fx.add(g, { k: 'arrest', x: m.x, y: m.y, z: 0, vx: (tx - m.x) / d * 14, vy: (ty - m.y) / d * 14, vz: 0, t: 0, T: 3.2, ty: m.type, v: m.var, v1: (m.var + 3) & 7, v2: (m.var + 5) & 7, dir: dir8(tx - m.x, ty - m.y) }); },
   text(g, x, y, s, c) { let n = 0; for (const f of g.particles) if (f.k === 'text' && f.t < 0.8 && Math.abs(f.x - x) < 34 && Math.abs(f.y - y) < 14) { if (f.s === s) return; n++; } if (n >= 2) return;
     Fx.add(g, { k: 'text', x, y: y - n * 9, z: 0, vx: 0, vy: -10, vz: 0, t: 0, T: 1.3, c, s }); },
   ring(g, x, y, r, c) { Fx.add(g, { k: 'ring', x, y, z: 0, vx: 0, vy: 0, vz: 0, t: 0, T: 0.7, c, r }); },

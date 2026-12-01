@@ -238,7 +238,7 @@ const Sim = {
   updateMember(g, m, dt) {
     if (m.dead) return;
     if (m.down > 0) { const wait = m.medic && !m.detained && (m.waitT = (m.waitT || 0) + dt) < 12; m.down -= wait ? 0 : dt; if (wait && m.down < 0.3) m.down = 0.3; // espera (un tiempo) a que Cuidados o Logística lo levante
-    if (!Nav.blockedPx(g, m.x + m.kx * dt, m.y)) m.x += m.kx * dt; else m.kx = 0; if (!Nav.blockedPx(g, m.x, m.y + m.ky * dt)) m.y += m.ky * dt; else m.ky = 0; m.kx *= 0.85; m.ky *= 0.85; if (m.down <= 0) { if (m.vip === 'port') Chars.lose(g, m, !!m.detained); if (m.detained) { m.dead = true; g.detained = (g.detained || 0) + 1; g.fac.rev.stats.detained = (g.fac.rev.stats.detained || 0) + 1; Opinion.add(g, DETAIN.op, 'detenciones', m.x, m.y); Fx.text(g, m.x, m.y - 8, I18n.t('DETENIDO'), '#9fd4ff'); } else { Sim.makeLeaver(g, m, m.fac === 'pol'); Hurt.add(g, m); } m.g.members = m.g.members.filter(x => x !== m); } return; }
+    if (!Nav.blockedPx(g, m.x + m.kx * dt, m.y)) m.x += m.kx * dt; else m.kx = 0; if (!Nav.blockedPx(g, m.x, m.y + m.ky * dt)) m.y += m.ky * dt; else m.ky = 0; m.kx *= 0.85; m.ky *= 0.85; if (m.down <= 0) { if (m.vip === 'port') Chars.lose(g, m, !!m.detained); if (m.detained) { m.dead = true; Fx.arrest(g, m); g.detained = (g.detained || 0) + 1; g.fac.rev.stats.detained = (g.fac.rev.stats.detained || 0) + 1; Opinion.add(g, DETAIN.op, 'detenciones', m.x, m.y); Fx.text(g, m.x, m.y - 8, I18n.t('DETENIDO'), '#9fd4ff'); } else { Sim.makeLeaver(g, m, m.fac === 'pol'); Hurt.add(g, m); } m.g.members = m.g.members.filter(x => x !== m); } return; }
     const gr = m.g, T = UNIT_TYPES[m.type];
     m.animT -= dt; m.atkT -= dt; m.tgtT -= dt; if (m.rangedT > 0) m.rangedT -= dt; if (m.chargeHit > 0) m.chargeHit -= dt;
     m.st = Math.min(100, m.st + dt * (gr.combatT > 0 ? 6 : 18));
@@ -264,7 +264,7 @@ const Sim = {
           Sim.throwStone(g, m, e); vx = 0; vy = 0; }
         else if (T.ranged && d > T.ranged.min && d <= T.ranged.range && ot !== 'attack' && Nav.los(g, m.x, m.y, e.x, e.y, 'sight')) { vx = 0; vy = 0; } // mantiene la distancia entre lanzamientos
         else if (d > T.range) { if (!muro) { const st = (ot === 'fight' || ot === 'attack') ? 'agresiva' : gr.stance; const lim = ot === 'attack' ? 110 : st === 'agresiva' ? 70 : 20; const ax = m.slx != null ? m.slx : gr.x, ay = m.sly != null ? m.sly : gr.y; if (dist(e.x, e.y, ax, ay) > lim + T.range) m.target = null; else { vx = dx / d * spd; vy = dy / d * spd; } } else m.target = null; }
-        else if (m.atkT <= 0 && m.st > 6) { m.anim = 'windup'; m.animT = T.windup; m.st -= 8; m.strikeAt = e; gr.combatT = 3; }
+        else if (m.atkT <= 0 && m.st > 6) { m.anim = 'windup'; m.animT = T.windup; m.st -= 8; m.strikeAt = e; gr.combatT = 3; if (!g.clash1 && e.fac !== m.fac) { g.clash1 = true; Moment.fire(g, 'clash', e.x, e.y); } }
       }
     } else if (tg && tg.obj) {
       const ob = tg.obj; // estructura, mobiliario o escombro

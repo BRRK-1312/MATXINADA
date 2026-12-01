@@ -3,7 +3,7 @@
 // estructuras y fuente diminuta. Todo generado en el arranque.
 // =====================================================================
 const CELL = 16, CX = 8, CY = 14;
-const FRAMES = ['idle', 'walk0', 'walk1', 'walk2', 'walk3', 'windup', 'strike', 'block', 'hit', 'down'];
+const FRAMES = ['idle', 'walk0', 'walk1', 'walk2', 'walk3', 'windup', 'strike', 'block', 'hit', 'down', 'cheer'];
 const FRAME_IX = Object.fromEntries(FRAMES.map((f, i) => [f, i]));
 const OUTLINE = '#120e16';
 
@@ -78,6 +78,8 @@ function renderCharFrame(ctx, ox, oy, type, pal, dir, frame) {
     // ataque y defensa
     if (frame === 'windup') { if (side) { rows[5][4] = 'T'; rows[6][4] = 'T'; rows[7][4] = 'T'; rows[2][1] = 'K'; rows[3][1] = 'A'; rows[4][1] = 'A'; } else { rows[7][7] = '.'; rows[6][7] = '.'; rows[5][7] = 'A'; rows[4][7] = 'A'; rows[3][7] = 'K'; } }
     if (frame === 'strike') { if (side) { rows[5][4] = 'T'; rows[6][4] = 'T'; rows[7][4] = 'T'; rows[5][5] = 'A'; rows[5][6] = 'A'; rows[5][7] = 'K'; } else if (!back) { rows[7][7] = 'A'; rows[8][7] = 'A'; rows[9][7] = 'K'; } else { rows[3][7] = 'A'; rows[2][7] = 'K'; } }
+    if (frame === 'cheer' && !side) { for (const x of [0, 7]) { rows[5][x] = '.'; rows[6][x] = '.'; rows[7][x] = '.'; rows[4][x] = 'A'; rows[3][x] = 'A'; rows[2][x] = 'K'; } } // brazos en alto: aplausos
+    if (frame === 'cheer' && side) { rows[5][4] = 'T'; rows[6][4] = 'T'; rows[7][4] = 'T'; rows[3][4] = 'A'; rows[2][4] = 'A'; rows[1][4] = 'K'; }
     if (frame === 'block') { if (side) { rows[3][5] = 'K'; rows[4][5] = 'A'; rows[5][5] = 'A'; } else if (!back) { rows[5][0] = '.'; rows[6][0] = '.'; rows[7][0] = '.'; rows[5][7] = '.'; rows[6][7] = '.'; rows[7][7] = '.'; for (let x = 1; x <= 6; x++) rows[5][x] = 'A'; rows[5][3] = 'K'; rows[5][4] = 'K'; } }
     const dy = frame === 'hit' ? 0 : 0, dx = frame === 'hit' ? -1 : 0;
     for (let y = 0; y < 12; y++) for (let x = 0; x < 8; x++) { const ch = rows[y][x]; if (ch === '.') continue;

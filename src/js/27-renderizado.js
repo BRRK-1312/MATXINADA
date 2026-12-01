@@ -242,6 +242,9 @@ const R = {
       else if (p.k === 'puff') { const k = p.t / p.T; const r = Math.round(p.r * (0.6 + k)); b.fillStyle = p.c; b.globalAlpha = (1 - k) * 0.75; R.pixCircle(b, Math.round(p.x), Math.round(p.y - k * 6), r); b.globalAlpha = 1; }
       else if (p.k === 'flame') { const k = p.t / p.T; b.fillStyle = k < 0.3 ? '#fff0a0' : k < 0.6 ? '#ffb030' : '#e04a20'; b.fillRect(Math.round(p.x), Math.round(p.y - p.z), k < 0.5 ? 2 : 1, k < 0.5 ? 2 : 1); }
       else if (p.k === 'text') drawTiny(b, p.s, p.x - tinyWidth(p.s) / 2, p.y - p.t * 10, p.c, '#000');
+      else if (p.k === 'arrest') { // dos agentes se llevan a la persona detenida
+        const fr = FRAME_IX['walk' + (Math.floor(p.t * 8) & 3)], X = Math.round(p.x) - CX, Y = Math.round(p.y) - CY; b.globalAlpha = p.t > p.T - 0.6 ? Math.max(0, (p.T - p.t) / 0.6) : 1;
+        b.drawImage(Sprites.char('agentes', p.v1), fr * CELL, p.dir * CELL, CELL, CELL, X - 5, Y - 1, CELL, CELL); b.drawImage(Sprites.char(p.ty, p.v), fr * CELL, p.dir * CELL, CELL, CELL, X, Y, CELL, CELL); b.drawImage(Sprites.char('agentes', p.v2), fr * CELL, p.dir * CELL, CELL, CELL, X + 5, Y + 1, CELL, CELL); b.globalAlpha = 1; }
       else if (p.k === 'ring') { const r = Math.round(p.r * (p.t / p.T)); b.fillStyle = p.c; for (let a = 0; a < 40; a++) b.fillRect(Math.round(p.x + Math.cos(a / 40 * 6.283) * r), Math.round(p.y + Math.sin(a / 40 * 6.283) * r * 0.7), 1, 1); } }
     for (const pr of g.projectiles) { const X = Math.round(pr.x), Y = Math.round(pr.y - pr.z);
       b.fillStyle = 'rgba(0,0,0,0.35)'; b.fillRect(X - 1, Math.round(pr.y) + 6, pr.kind === 'stone' ? 2 : 3, 1);
@@ -327,6 +330,7 @@ const R = {
   drawMember(b, m, g) {
     const sh = Sprites.char(m.type, m.var); let fr;
     if (m.down > 0) fr = FRAME_IX.down; else if (m.anim === 'walk') fr = FRAME_IX['walk' + (Math.floor(m.phase) & 3)]; else fr = FRAME_IX[m.anim] != null ? FRAME_IX[m.anim] : 0;
+    if (m.g && m.g.cheerT > g.t && !(m.down > 0) && m.anim !== 'windup' && m.anim !== 'strike' && ((m.id + Math.floor(performance.now() / 260)) & 1)) fr = FRAME_IX.cheer; // la asamblea dice sí
     const X = Math.round(m.x) - CX, Y = Math.round(m.y) - CY;
     // sombra
     b.fillStyle = 'rgba(0,0,0,0.3)'; b.fillRect(X + CX - 3, Y + CY + 1, 7, 1);

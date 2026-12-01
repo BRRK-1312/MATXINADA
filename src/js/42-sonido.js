@@ -49,7 +49,24 @@ const Sfx = {
       if (g.phase && g.phase.k === 'desal' && !g.phase.result) tense += 0.3; if (g.press) tense += Math.max(g.press.pres, g.press.norm) / 250; if (g.esc && g.esc.lvl >= 2) tense += 0.2; }
     crowd = Math.min(1, crowd); tense = Math.min(1, tense);
     B.gm.gain.setTargetAtTime(0.06 * crowd, now, 0.8); B.bp.frequency.setTargetAtTime(420 + 260 * tense, now, 1);
-    B.gp.gain.setTargetAtTime(0.035 * tense, now, tense > 0.3 ? 1.2 : 2.5); B.lp.frequency.setTargetAtTime(260 + 600 * tense, now, 1.5); },
+    B.gp.gain.setTargetAtTime(0.035 * tense, now, tense > 0.3 ? 1.2 : 2.5); B.lp.frequency.setTargetAtTime(260 + 600 * tense, now, 1.5);
+    Sfx.music(g, live, tense); },
+  // música por capas (generada): pulso grave desde tensión media, ostinato de bajo y trémolo de cuerdas cuando todo se decide
+  music(g, live, tense) { const c = Sfx.ctx, now = c.currentTime; if (Settings.v.music === false || !g || !live || g.over || g.demo) { Sfx.musT = 0; Sfx.musLvl = 0; if (Sfx.trem) Sfx.trem.g.gain.setTargetAtTime(0, now, 0.5); return; }
+    const climax = !!(g.pulso && g.pulso.climax && g.moment == null && g.t - (g.pulso.last || 0) < 120) || (g.phase && g.phase.k === 'desal' && !g.phase.result);
+    const lvl = Sfx.musLvl = (Sfx.musLvl || 0) * 0.98 + Math.min(1, tense + (climax ? 0.35 : 0)) * 0.02, out = Sfx.bus ? Sfx.bus.amb : Sfx.master;
+    const bpm = 84 + 40 * lvl, beat = 60 / bpm; if (!Sfx.musT || Sfx.musT < now) { Sfx.musT = now + 0.05; Sfx.musStep = 0; }
+    while (Sfx.musT < now + 0.2) { const t = Sfx.musT, st = Sfx.musStep;
+      if (lvl > 0.28) { // pulso grave
+        const o = c.createOscillator(), gn = c.createGain(); o.type = 'sine'; o.frequency.setValueAtTime(st % 4 === 0 ? 70 : 58, t); o.frequency.exponentialRampToValueAtTime(38, t + 0.18); gn.gain.setValueAtTime(0.0001, t); gn.gain.exponentialRampToValueAtTime(0.09 * Math.min(1, (lvl - 0.28) * 2.2) * (st % 2 ? 0.55 : 1), t + 0.01); gn.gain.exponentialRampToValueAtTime(0.0001, t + 0.3); o.connect(gn); gn.connect(out); o.start(t); o.stop(t + 0.32); }
+      if (lvl > 0.5 && st % 2 === 0) { // ostinato de bajo: la menor, fa, sol, mi
+        const f = [55, 43.65, 49, 41.2][Math.floor(st / 8) % 4], o = c.createOscillator(), lp = c.createBiquadFilter(), gn = c.createGain(); o.type = 'sawtooth'; o.frequency.value = f * 2; lp.type = 'lowpass'; lp.frequency.value = 300 + 500 * lvl;
+        gn.gain.setValueAtTime(0.0001, t); gn.gain.exponentialRampToValueAtTime(0.03 * Math.min(1, (lvl - 0.5) * 3), t + 0.02); gn.gain.exponentialRampToValueAtTime(0.0001, t + beat * 0.9); o.connect(lp); lp.connect(gn); gn.connect(out); o.start(t); o.stop(t + beat); }
+      Sfx.musT += beat / 2; Sfx.musStep = (st + 1) % 32; }
+    // trémolo de cuerdas en el clímax
+    if (!Sfx.trem) { const o1 = c.createOscillator(), o2 = c.createOscillator(), lfo = c.createOscillator(), lg = c.createGain(), bp = c.createBiquadFilter(), gn = c.createGain(); o1.type = o2.type = 'sawtooth'; o1.frequency.value = 220; o2.frequency.value = 329.6; o2.detune.value = 7; lfo.frequency.value = 9; lg.gain.value = 0.5; bp.type = 'bandpass'; bp.frequency.value = 900; bp.Q.value = 0.8; gn.gain.value = 0;
+      const am = c.createGain(); am.gain.value = 0.5; lfo.connect(lg); lg.connect(am.gain); o1.connect(bp); o2.connect(bp); bp.connect(am); am.connect(gn); gn.connect(out); o1.start(); o2.start(); lfo.start(); Sfx.trem = { g: gn }; }
+    Sfx.trem.g.gain.setTargetAtTime(lvl > 0.7 ? 0.012 * (lvl - 0.7) / 0.3 : 0, now, 1.2); },
   frame(g) {
     if (Sfx.ok && Sfx.noise) Sfx.bg(g, !!g && !g.paused && Settings.v.mute !== true);
     if (!Sfx.ok || !g || g.demo || g.over) return; const c = Sfx.ctx, now = c.currentTime, live = !g.paused && Settings.v.mute !== true; const P = g.cfg.faction;

@@ -122,7 +122,7 @@ function boot() {
   Rec.install();
   setTimeout(() => Settings.apply(), 0);
   Settings.load(); Sprites.init(); UIIcons.init(); R.init(); UI.init();
-  $('hud').hidden = true; Menus.main(); I18n.apply();
+  $('hud').hidden = true; Menus.main(); I18n.apply(); setTimeout(() => RLink.boot(), 400); addEventListener('hashchange', () => RLink.boot());
   requestAnimationFrame(mainLoop);
   const fav = document.createElement('link'); fav.rel = 'icon'; fav.href = LOGO_PNG; document.head.appendChild(fav);
   window.MATXINADA = window.REVUELTA = { get G() { return G; }, Sim, Nav, Build, Orders, Abil, Saves, MapLib, Game, Menus, UI, R, Settings, AI, Destr, Cover, Push };

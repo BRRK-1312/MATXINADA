@@ -19,7 +19,7 @@ const Chars = {
   lose(g, m, det) { const C = g.chars; if (!C || C.lostT != null || m.id !== C.mid) return; const P = g.cfg.faction; C.lostT = g.t; C.det = det; C.mid = null;
     for (const q of groupsOf(g, 'rev')) q.morale = Math.max(0, q.morale - 8); if (det) Opinion.add(g, 3, 'detención de la portavoz', m.x, m.y);
     const txt = det ? 'Detienen a la portavoz ' + C.port + ': la asamblea se desorganiza' : 'La portavoz ' + C.port + ' acaba en el hospital: la asamblea se desorganiza';
-    if (!g.demo) { Sim.note(g, txt, P === 'rev' ? 'bad' : 'good', null, { x: m.x, y: m.y }); Timeline.ev(g, 'event', txt, 'pol', m.x, m.y); } },
+    if (!g.demo) { Sim.note(g, txt, P === 'rev' ? 'bad' : 'good', null, { x: m.x, y: m.y }); Timeline.ev(g, 'event', txt, 'pol', m.x, m.y); } if (det) Moment.fire(g, 'port', m.x, m.y); },
   portIn(g, gr) { const C = g.chars; return !!(C && C.mid != null && gr.members.some(m => m.id === C.mid && !m.dead)); },
   portLost(g) { const C = g.chars; return !!(C && C.lostT != null); },
   delayK(g, gr) { return (gr.asmT > g.t ? 0.3 : 1) * (gr.fac === 'rev' && Chars.portLost(g) ? 1.5 : 1); },

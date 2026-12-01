@@ -683,7 +683,7 @@ const UI = {
     const o = g.over; const P = g.hs ? 'rev' : g.cfg.faction; const F = g.fac[P].stats; const E = g.fac[enemyOf(P)].stats;
     const next = g.cfg.mission && o.win ? Campaign.next(g.cfg.mission) : null;
     const head = g.hs || g.seeAll ? `<h2 class="win">GANA ${o.winner === 'rev' ? 'LA REVUELTA' : 'LA POLICÍA'}</h2>` : `<h2 class="${o.win ? 'win' : 'lose'}">${o.win ? 'VICTORIA' : 'DERROTA'}</h2>`;
-    Menus.modal(`${head}<p>${escapeHtml(o.why)}</p>${Epi.html(g)}<div class="paperbtns"><button id="paperData" type="button">Ver datos de la partida</button><button id="paperDl" type="button">Descargar portada</button></div><div class="paperwrap"><canvas id="paperCv"></canvas></div><div id="endData" hidden>
+    Menus.modal(`${head}<p>${escapeHtml(o.why)}</p>${Epi.html(g)}<div class="paperbtns"><button id="paperData" type="button">Ver datos de la partida</button><button id="paperDl" type="button">Descargar portada</button>${g.rec && g.rec.saved && !g.replay && RLink.can(g.rec.saved) ? '<button id="paperLink" type="button">Copiar enlace de la repetición</button>' : ''}</div><div class="paperwrap"><canvas id="paperCv"></canvas></div><div id="endData" hidden>
       <table class="stats"><tr><th></th><th>${FACTIONS[P].name}</th><th>${FACTIONS[enemyOf(P)].name}</th></tr>
       <tr><td>Grupos incorporados</td><td>${F.recruited}</td><td>${E.recruited}</td></tr><tr><td>Personajes fuera de combate</td><td>${F.lost}</td><td>${E.lost}</td></tr>
       <tr><td>Grupos rivales dispersados</td><td>${F.dispersed}</td><td>${E.dispersed}</td></tr><tr><td>Estructuras construidas</td><td>${F.built}</td><td>${E.built}</td></tr><tr><td>Elementos destruidos</td><td>${F.destroyed}</td><td>${E.destroyed}</td></tr>
@@ -697,6 +697,7 @@ const UI = {
         g.cfg.cityCamp ? null : ['Reintentar (misma configuración)', () => Game.restart()], ['Menú principal', () => Game.quit()]].filter(Boolean), true);
     UI.endTimeline(g); $('modal').querySelector('.box').classList.add('wide');
     const pc = $('paperCv'); try { Paper.render(g, pc); } catch (e) { console.error(e); pc.remove(); }
+    if ($('paperLink')) $('paperLink').onclick = () => RLink.copy(g.rec.saved);
     $('paperData').onclick = () => { const d = $('endData'); d.hidden = !d.hidden; $('paperData').textContent = I18n.t(d.hidden ? 'Ver datos de la partida' : 'Ocultar datos'); if (!d.hidden) d.scrollIntoView({ block: 'start' }); };
     $('paperDl').onclick = () => Paper.download(pc);
     { const box = $('modal').querySelector('.box'); box.scrollTop = 0; requestAnimationFrame(() => { box.scrollTop = 0; }); } // la portada se ve desde arriba
