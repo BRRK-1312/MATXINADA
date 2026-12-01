@@ -54,6 +54,7 @@ const TIPS = {
   rain: '<b>Lluvia:</b> mientras llueve, el fuego se apaga antes, los molotov tienen menos alcance, se suma menos gente y todo el mundo ve algo menos.',
   escudos: '<b>Nivel de alerta 2:</b> ya puedes incorporar Escudos y usar el <b>dron</b> (N) para vigilar una zona. En formación Línea cierran una calle, y su habilidad Muro (<b>Q</b>) aguanta casi cualquier empuje.',
 };
+ TIPS.peel = '<b>Retirar una sentada a pulso:</b> con el aviso de disolución cumplido, una unidad policial pegada a una sentada (sin combatir) se va llevando a la gente de uno en uno. Es lento y cuesta algo de opinión, mucho menos que cargar.';
 TIPS.deleg = '<b>Delegación del Gobierno:</b> de vez en cuando manda una directriz (no cargar, proteger su sede, despejar una calle, evitar imágenes). Si la cumples, +50 de presupuesto y la normalidad avanza; si no, te desautoriza: pierdes presupuesto y moral, y la revuelta gana presión.';
 TIPS.closed = '<b>Accesos cortados:</b> con una unidad de policía delante de un acceso (▸) o una parada de metro (M), la gente no puede entrar por ahí y llega menos. Cortar accesos mueve poco a poco la opinión pública a favor de la revuelta.';
 TIPS.sit = '<b>Sentada:</b> la gente se sienta en el sitio. No golpea, la empujan mucho menos y cuenta más para el sector. Si la policía carga contra una sentada, la opinión pública se le vuelve en contra. Cualquier orden de moverse la levanta.';

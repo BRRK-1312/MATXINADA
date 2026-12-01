@@ -2160,7 +2160,7 @@ const Sim = {
         let foe = false; Sim.near(g, cx, cy, 56, e => { if (e.fac !== gr.fac) { foe = true; return false; } }); if (!foe) { bd = d; best = s; } }
       if (best) { Orders.issue(g, [gr], { t: 'build', sid: best.id, auto: true }, false);
         if (gr.fac === g.cfg.faction && g.t - (g.lastRepairNote || -99) > 30) { g.lastRepairNote = g.t; Sim.note(g, UNIT_TYPES[gr.type].name + ' reparan ' + STRUCT_TYPES[best.type].name.toLowerCase() + ' por su cuenta', 'info', gr.fac, { x: (best.x + best.w / 2) * TILE, y: (best.y + best.h / 2) * TILE }); } } }
-    Opinion.tick(g); Hot.update(g); JEvents.update(g); Arrive.update(g); Shift.update(g); if (g.tick % 90 === 0) Drift.update(g); Info.update(g); Press.update(g); Pulso.update(g); Dil.update(g); Chars.update(g); Deleg.update(g); City.update(g); Locs.tick(g); Npc.shops(g); Rumor.update(g); Plan.update(g);
+    Opinion.tick(g); Peel.update(g); Hot.update(g); JEvents.update(g); Arrive.update(g); Shift.update(g); if (g.tick % 90 === 0) Drift.update(g); Info.update(g); Press.update(g); Pulso.update(g); Dil.update(g); Chars.update(g); Deleg.update(g); City.update(g); Locs.tick(g); Npc.shops(g); Rumor.update(g); Plan.update(g);
     Phase.update(g); Returns.update(g); Encap.check(g); Weather.update(g); Pickup.update(g); Auto.update(g);
     for (const gr of g.groups) if (!gr.dead && gr.type === 'manif' && gr.combatT <= 0 && g.rng.next() < 0.05) { const m = gr.members[(g.rng.next() * gr.members.length) | 0]; if (m && !m.down) Traces.add(g, 'flyer', m.x, m.y); }
     for (const f of ['rev', 'pol']) if (g.fac[f].droneCD > 0) g.fac[f].droneCD -= 1;
@@ -4060,7 +4060,7 @@ const AI = {
     if (tgt.stance === 'pasiva' && !(Protocol.legal && Protocol.legal(g))) return true;
     return false; },
   // contener: ponerse a distancia, mirando al grupo, sin golpear
-  contain(g, gr, tgt, tk) { const a = Math.atan2(gr.y - tgt.y, gr.x - tgt.x), nf = Nav.nearestFree(g, Math.floor((tgt.x + Math.cos(a) * 75) / TILE), Math.floor((tgt.y + Math.sin(a) * 75) / TILE), 4);
+  contain(g, gr, tgt, tk) { const R0 = tgt.sit && Peel.ok(g) && !UNIT_TYPES[gr.type].builder ? 18 : 75, a = Math.atan2(gr.y - tgt.y, gr.x - tgt.x), nf = Nav.nearestFree(g, Math.floor((tgt.x + Math.cos(a) * R0) / TILE), Math.floor((tgt.y + Math.sin(a) * R0) / TILE), 4);
     if (nf && dist(gr.x, gr.y, (nf[0] + .5) * TILE, (nf[1] + .5) * TILE) > 18 && !(tk.kind === 'restrain' && g.t - tk.t < 6)) Orders.issue(g, [gr], { t: 'move', x: (nf[0] + .5) * TILE, y: (nf[1] + .5) * TILE, face: Math.atan2(tgt.y - gr.y, tgt.x - gr.x) }, false);
     tk.kind = 'restrain'; tk.t = g.t; tk.sid = null; },
   // revuelta: a los manifestantes se les propone; si la asamblea no está para votar, la orden va directa (y tarda en correr)
@@ -7017,6 +7017,7 @@ function privatePatios(md) {
 // Lo que no está en la lista se queda en castellano.
 // =====================================================================
 const EU = {
+  'La policía retira la sentada a pulso, de uno en uno': 'Poliziak eserialdia banan-banan kentzen du', 'Para retirar la sentada a pulso hace falta el aviso de disolución cumplido': 'Eserialdia banan-banan kentzeko desegiteko abisua bete behar da', 'sentada retirada a pulso': 'eserialdia banan-banan kenduta',
   // dilemas
   'La asamblea decide': 'Batzarrak erabakitzen du', 'Decisión de jefatura': 'Buruzagitzaren erabakia', '{}: jefatura decide «{}»': '{}: buruzagitzak «{}» erabakitzen du', '{}: la asamblea decide «{}»': '{}: batzarrak «{}» erabakitzen du', '{}: jefatura decide «{}» (sin respuesta a tiempo)': '{}: buruzagitzak «{}» erabakitzen du (garaiz erantzun gabe)', '{}: la asamblea decide «{}» (sin respuesta a tiempo)': '{}: batzarrak «{}» erabakitzen du (garaiz erantzun gabe)',
   'El sindicato exige relevos': 'Sindikatuak txandak eskatzen ditu', 'El sindicato policial denuncia turnos de doce horas y amenaza con filtrarlo a la prensa.': 'Polizia-sindikatuak hamabi orduko txandak salatzen ditu eta prentsara filtratzeko mehatxua egiten du.',
@@ -8012,6 +8013,23 @@ const Asamblea = {
     else { Orders.stop(g, [gr]); gr.hold = true; Form.setStance(gr, 'defensiva'); } },
 };
 // =====================================================================
+// RETIRAR UNA SENTADA A PULSO — la respuesta no violenta de la policía
+// =====================================================================
+// Con el aviso de disolución cumplido (o sin protocolo en esta partida), una unidad policial pegada a una sentada se va
+// llevando a la gente de uno en uno, sin golpes. Es lento y cuesta un poco de opinión, mucho menos que una carga.
+const PEEL = { r: 26, perSec: 2, op: 0.04 };
+const Peel = {
+  ok(g) { return !g.esc || Protocol.legal(g); },
+  update(g) { if (!Asamblea.on(g) && !g.esc) return; const legal = Peel.ok(g);
+    for (const s of g.groups) { if (s.dead || s.fac !== 'rev' || !s.sit) continue; let n = 0, P = null;
+      for (const q of g.groups) if (!q.dead && q.fac === 'pol' && q.combatT <= 0 && q.alive >= 3 && !UNIT_TYPES[q.type].builder && dist2(q.x, q.y, s.x, s.y) < (PEEL.r + 14) ** 2) { n += PEEL.perSec; P = q; }
+      if (!n) { s.peelNote = false; continue; }
+      if (!legal) { if (!s.peelNote && P.fac === g.cfg.faction && !g.demo) { s.peelNote = true; Sim.note(g, 'Para retirar la sentada a pulso hace falta el aviso de disolución cumplido', 'warn', 'pol', { x: s.x, y: s.y }); } continue; }
+      let k = 0; for (let i = 0; i < n; i++) { if (s.mass > 0) { s.mass--; k++; continue; } const m = s.members.find(q => !q.dead && !q.down && !q.vip); if (!m || s.alive <= 2) break; Sim.makeLeaver(g, m, false, true); k++; }
+      if (!k) continue; s.members = s.members.filter(m => !m.dead); if (g.arr) g.arr.left = (g.arr.left || 0) + k; Opinion.add(g, PEEL.op * k, 'sentada retirada a pulso', s.x, s.y);
+      if (!s.peelNote && !g.demo) { s.peelNote = true; Sim.note(g, 'La policía retira la sentada a pulso, de uno en uno', g.cfg.faction === 'pol' ? 'info' : 'warn', null, { x: s.x, y: s.y }); Tips.show(g, 'peel'); } } },
+};
+// =====================================================================
 // PERSONAJES — portavoz, fotógrafa, abogada y comisario
 // =====================================================================
 // personajes con nombre: portavoz, fotógrafa y abogada de la revuelta; comisario al mando de la policía
@@ -8569,6 +8587,7 @@ const TIPS = {
   rain: '<b>Lluvia:</b> mientras llueve, el fuego se apaga antes, los molotov tienen menos alcance, se suma menos gente y todo el mundo ve algo menos.',
   escudos: '<b>Nivel de alerta 2:</b> ya puedes incorporar Escudos y usar el <b>dron</b> (N) para vigilar una zona. En formación Línea cierran una calle, y su habilidad Muro (<b>Q</b>) aguanta casi cualquier empuje.',
 };
+ TIPS.peel = '<b>Retirar una sentada a pulso:</b> con el aviso de disolución cumplido, una unidad policial pegada a una sentada (sin combatir) se va llevando a la gente de uno en uno. Es lento y cuesta algo de opinión, mucho menos que cargar.';
 TIPS.deleg = '<b>Delegación del Gobierno:</b> de vez en cuando manda una directriz (no cargar, proteger su sede, despejar una calle, evitar imágenes). Si la cumples, +50 de presupuesto y la normalidad avanza; si no, te desautoriza: pierdes presupuesto y moral, y la revuelta gana presión.';
 TIPS.closed = '<b>Accesos cortados:</b> con una unidad de policía delante de un acceso (▸) o una parada de metro (M), la gente no puede entrar por ahí y llega menos. Cortar accesos mueve poco a poco la opinión pública a favor de la revuelta.';
 TIPS.sit = '<b>Sentada:</b> la gente se sienta en el sitio. No golpea, la empujan mucho menos y cuenta más para el sector. Si la policía carga contra una sentada, la opinión pública se le vuelve en contra. Cualquier orden de moverse la levanta.';
@@ -9033,7 +9052,7 @@ es: `<h1>MATXINADA · Instrucciones</h1>
 <h2>Sucesos de la jornada</h2>
 <p>Un «director» vigila el ritmo de la partida. Si se queda plana, pasa algo: un concierto improvisado, un partido en la tele (media calle se va al bar), un atasco que retrasa a la policía, una cacerolada, los comerciantes que protestan o un vídeo viral. Si se desmadra, llega la pausa para el bocadillo. Hacia el 70 % del tiempo llega la <b>hora punta</b>: mucha gente sale del trabajo y la policía recibe refuerzos. Los sucesos ayudan un poco a quien va por detrás.</p>
 <h2>Antes de cargar</h2>
-<p>Los agentes no golpean por su cuenta a una <b>sentada</b>: para cargar contra ella hay que ordenar atacar a ese grupo (clic derecho sobre él), y el cursor avisa de lo que cuesta. </p><p>Al apuntar un ataque, el cursor avisa en rojo de lo que va a costar: prensa delante, la fotógrafa cerca, una sentada, la directriz de la Delegación o cargar sin el aviso de disolución cumplido. A la revuelta le avisa si va a golpear primero en la concentración. La IA de la policía también lo tiene en cuenta: se contiene en vez de cargar cuando le sale caro.</p>
+<p>Los agentes no golpean por su cuenta a una <b>sentada</b>: para cargar contra ella hay que ordenar atacar a ese grupo (clic derecho sobre él), y el cursor avisa de lo que cuesta. La alternativa es <b>retirarla a pulso</b>: con el aviso de disolución cumplido, una unidad pegada a la sentada, sin combatir, se va llevando a la gente de uno en uno. Es lento y cuesta un poco de opinión.</p><p>Al apuntar un ataque, el cursor avisa en rojo de lo que va a costar: prensa delante, la fotógrafa cerca, una sentada, la directriz de la Delegación o cargar sin el aviso de disolución cumplido. A la revuelta le avisa si va a golpear primero en la concentración. La IA de la policía también lo tiene en cuenta: se contiene en vez de cargar cuando le sale caro.</p>
 <h2>La asamblea</h2>
 <p>A la gente de la calle no se le ordena: se le propone. Con solo manifestantes seleccionados, la tarjeta muestra <b>Proponer marcha</b> (clic en el destino) y <b>Proponer resistir</b> en lugar de Formación y Postura (que siguen con sus teclas). Cada grupo decide: <b>¡SÍ!</b>, <b>MITAD</b> (el grupo se parte y solo va una mitad) o <b>NO</b>. La tarjeta enseña la probabilidad. Ayudan la moral, la cohesión y tener a la portavoz en el grupo; restan mucha gente que solo acompaña y la policía cerca. Si aceptan, salen con ánimo y obedecen rápido durante un minuto. Las órdenes normales siguen funcionando, pero tardan más en correr entre la gente.</p>
 <h2>Personajes</h2>
@@ -9449,7 +9468,7 @@ eu: `<h1>MATXINADA · Argibideak</h1>
 <h2>Eguneko gertaerak</h2>
 <p>«Zuzendari» batek partidaren erritmoa zaintzen du. Geldo geratzen bada, zerbait gertatzen da: bat-bateko kontzertua, partida telebistan, polizia atzeratzen duen auto-ilara, kazerolada, merkatarien protesta edo bideo birala. Gehiegi berotzen bada, ogitartekoaren atsedenaldia dator. Denboraren % 70 inguruan <b>puntako ordua</b> iristen da. Gertaerek pixka bat laguntzen diote atzetik doanari.</p>
 <h2>Kargatu aurretik</h2>
-<p>Agenteek ez dute beren kabuz <b>eserialdi</b> bat jotzen: haren aurka kargatzeko talde horri erasotzeko agindua eman behar da (eskuineko klika haren gainean), eta kurtsoreak abisatzen du zer kostatzen duen. </p><p>Eraso bat apuntatzean, kurtsoreak gorriz abisatzen du zer kostatuko den: prentsa aurrean, argazkilaria gertu, eserialdi bat, Ordezkaritzaren jarraibidea edo desegiteko abisua bete gabe kargatzea. Poliziaren AAk ere kontuan hartzen du: kargatu ordez eusten du garestia denean.</p>
+<p>Agenteek ez dute beren kabuz <b>eserialdi</b> bat jotzen: haren aurka kargatzeko talde horri erasotzeko agindua eman behar da (eskuineko klika haren gainean), eta kurtsoreak abisatzen du zer kostatzen duen. Aukera <b>banan-banan kentzea</b> da: desegiteko abisua beteta, eserialdiari itsatsitako unitate batek, borrokatu gabe, jendea banan-banan eramaten du. Motela da eta iritzi pixka bat kostatzen du.</p><p>Eraso bat apuntatzean, kurtsoreak gorriz abisatzen du zer kostatuko den: prentsa aurrean, argazkilaria gertu, eserialdi bat, Ordezkaritzaren jarraibidea edo desegiteko abisua bete gabe kargatzea. Poliziaren AAk ere kontuan hartzen du: kargatu ordez eusten du garestia denean.</p>
 <h2>Batzarra</h2>
 <p>Kaleko jendeari ez zaio agintzen: proposatu egiten zaio. Manifestariak bakarrik hautatuta, txartelak <b>Proponer marcha</b> (klik helmugan) eta <b>Proponer resistir</b> erakusten ditu Formazioaren eta Jarreraren ordez (teklekin jarraitzen dute). Talde bakoitzak erabakitzen du: <b>BAI</b>, <b>ERDIA</b> (taldea zatitu eta erdia bakarrik doa) edo <b>EZ</b>. Moralak, kohesioak eta bozeramailea taldean izateak laguntzen dute; laguntzaile soil askok eta polizia gertu egoteak kentzen dute. Onartzen badute, adorez irteten dira eta minutu batez azkar betetzen dituzte aginduak.</p>
 <h2>Pertsonaiak</h2>

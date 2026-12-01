@@ -6,6 +6,7 @@
 // Lo que no está en la lista se queda en castellano.
 // =====================================================================
 const EU = {
+  'La policía retira la sentada a pulso, de uno en uno': 'Poliziak eserialdia banan-banan kentzen du', 'Para retirar la sentada a pulso hace falta el aviso de disolución cumplido': 'Eserialdia banan-banan kentzeko desegiteko abisua bete behar da', 'sentada retirada a pulso': 'eserialdia banan-banan kenduta',
   // dilemas
   'La asamblea decide': 'Batzarrak erabakitzen du', 'Decisión de jefatura': 'Buruzagitzaren erabakia', '{}: jefatura decide «{}»': '{}: buruzagitzak «{}» erabakitzen du', '{}: la asamblea decide «{}»': '{}: batzarrak «{}» erabakitzen du', '{}: jefatura decide «{}» (sin respuesta a tiempo)': '{}: buruzagitzak «{}» erabakitzen du (garaiz erantzun gabe)', '{}: la asamblea decide «{}» (sin respuesta a tiempo)': '{}: batzarrak «{}» erabakitzen du (garaiz erantzun gabe)',
   'El sindicato exige relevos': 'Sindikatuak txandak eskatzen ditu', 'El sindicato policial denuncia turnos de doce horas y amenaza con filtrarlo a la prensa.': 'Polizia-sindikatuak hamabi orduko txandak salatzen ditu eta prentsara filtratzeko mehatxua egiten du.',

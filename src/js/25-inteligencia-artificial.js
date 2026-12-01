@@ -168,7 +168,7 @@ const AI = {
     if (tgt.stance === 'pasiva' && !(Protocol.legal && Protocol.legal(g))) return true;
     return false; },
   // contener: ponerse a distancia, mirando al grupo, sin golpear
-  contain(g, gr, tgt, tk) { const a = Math.atan2(gr.y - tgt.y, gr.x - tgt.x), nf = Nav.nearestFree(g, Math.floor((tgt.x + Math.cos(a) * 75) / TILE), Math.floor((tgt.y + Math.sin(a) * 75) / TILE), 4);
+  contain(g, gr, tgt, tk) { const R0 = tgt.sit && Peel.ok(g) && !UNIT_TYPES[gr.type].builder ? 18 : 75, a = Math.atan2(gr.y - tgt.y, gr.x - tgt.x), nf = Nav.nearestFree(g, Math.floor((tgt.x + Math.cos(a) * R0) / TILE), Math.floor((tgt.y + Math.sin(a) * R0) / TILE), 4);
     if (nf && dist(gr.x, gr.y, (nf[0] + .5) * TILE, (nf[1] + .5) * TILE) > 18 && !(tk.kind === 'restrain' && g.t - tk.t < 6)) Orders.issue(g, [gr], { t: 'move', x: (nf[0] + .5) * TILE, y: (nf[1] + .5) * TILE, face: Math.atan2(tgt.y - gr.y, tgt.x - gr.x) }, false);
     tk.kind = 'restrain'; tk.t = g.t; tk.sid = null; },
   // revuelta: a los manifestantes se les propone; si la asamblea no está para votar, la orden va directa (y tarda en correr)
