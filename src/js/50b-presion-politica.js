@@ -25,7 +25,8 @@ const Press = {
     const sit = Math.min(3, g.groups.filter(q => !q.dead && q.fac === 'rev' && q.sit).length), locs = (g.locs || []).filter(L => LOC_REV.includes(L.kind) && L.st === 'open').length;
     const up = 0.06 * Math.min(1, people / 800) + 0.06 * sec + 0.035 * Math.max(0, op - 50) / 50 + 0.015 * inst + 0.012 * sit + 0.006 * Math.min(4, locs);
     const down = 0.1 * ps + (g.t > Press.limit(g) / 3 ? 0.025 : 0) /* el cansancio: cuanto más dura, más cuesta mantener la calle */ + (g.t < 60 ? 0 /* el primer minuto, la gente aún está llegando */ : people < 150 ? 0.09 : people < 350 ? 0.05 : people < 600 ? 0.015 : 0) + 0.05 * Math.max(0, 55 - op) / 55;
-    const dr = Dem.rule(g); return { pres: (up + dr.p - (people < 250 ? 0.055 : 0.03)) * k, norm: (down + dr.n - (people > 900 ? 0.04 : 0.02)) * k }; },
+    const long = 1 - 0.15 * clamp((Press.limit(g) - 720) / 1080, 0, 1); // en jornadas largas la gente, los sucesos y los dilemas se acumulan: la presión sube algo más despacio
+    const dr = Dem.rule(g); return { pres: (up + dr.p - (people < 250 ? 0.055 : 0.03)) * k * long, norm: (down + dr.n - (people > 900 ? 0.04 : 0.02)) * k }; },
   update(g) { const P = g.press; if (!P || g.over) return; const r = Press.rates(g); Dem.update(g); P.pres = clamp(P.pres + r.pres, 0, 100); P.norm = clamp(P.norm + r.norm, 0, 100); P.r = r;
     const me = g.cfg.faction;
     for (const [key, v, txt, fac] of [['p50', P.pres, 'El Ayuntamiento dice que «escucha» a los vecinos: la presión se nota', 'rev'], ['p80', P.pres, 'Se filtra que el gobierno estudia ceder: un último empujón', 'rev'], ['n50', P.norm, 'Las tiendas vuelven a abrir: la normalidad gana terreno', 'pol'], ['n80', P.norm, 'La protesta pierde fuelle: poca gente sigue en la calle', 'pol']])
