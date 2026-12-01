@@ -40,7 +40,7 @@ const Phase = {
     const x = (S.cx + .5) * TILE, y = (S.cy + .5) * TILE;
     Sfx.play('siren', x, y);
     Sim.note(g, g.cfg.faction === 'rev' ? 'Orden de desalojo de ' + S.name + ': resiste 3 minutos' : 'Orden de desalojo: recupera ' + S.name + ' en 3 minutos', g.cfg.faction === 'rev' ? 'bad' : 'warn', null, { x, y, pause: true });
-    Timeline.ev(g, 'desal', 'Orden de desalojo de ' + S.name, 'pol', x, y); },
+    Timeline.ev(g, 'desal', 'Orden de desalojo de ' + S.name, 'pol', x, y); Moment.fire(g, 'desal', x, y); },
   result(g, w) { const P = g.phase; P.result = w; const S = g.sectors[P.target], x = (S.cx + .5) * TILE, y = (S.cy + .5) * TILE;
     for (const gr of g.groups) if (!gr.dead) gr.morale = clamp(gr.morale + (gr.fac === w ? 12 : -15), 0, 100);
     if (w === 'rev') g.fac.pol.res.a = Math.max(0, g.fac.pol.res.a - 50);

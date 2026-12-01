@@ -13,5 +13,5 @@ const Peel = {
       if (!legal) { if (!s.peelNote && P.fac === g.cfg.faction && !g.demo) { s.peelNote = true; Sim.note(g, 'Para retirar la sentada a pulso hace falta el aviso de disolución cumplido', 'warn', 'pol', { x: s.x, y: s.y }); } continue; }
       let k = 0; for (let i = 0; i < n; i++) { if (s.mass > 0) { s.mass--; k++; continue; } const m = s.members.find(q => !q.dead && !q.down && !q.vip); if (!m || s.alive <= 2) break; Sim.makeLeaver(g, m, false, true); k++; }
       if (!k) continue; s.members = s.members.filter(m => !m.dead); if (g.arr) g.arr.left = (g.arr.left || 0) + k; Opinion.add(g, PEEL.op * k, 'sentada retirada a pulso', s.x, s.y);
-      if (!s.peelNote && !g.demo) { s.peelNote = true; Sim.note(g, 'La policía retira la sentada a pulso, de uno en uno', g.cfg.faction === 'pol' ? 'info' : 'warn', null, { x: s.x, y: s.y }); Tips.show(g, 'peel'); } } },
+      if (!s.peelNote && !g.demo) { s.peelNote = true; Sim.note(g, 'La policía retira la sentada a pulso, de uno en uno', g.cfg.faction === 'pol' ? 'info' : 'warn', null, { x: s.x, y: s.y }); Tips.show(g, 'peel'); Moment.fire(g, 'peel', s.x, s.y); } } },
 };

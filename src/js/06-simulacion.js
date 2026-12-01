@@ -264,7 +264,7 @@ const Sim = {
           Sim.throwStone(g, m, e); vx = 0; vy = 0; }
         else if (T.ranged && d > T.ranged.min && d <= T.ranged.range && ot !== 'attack' && Nav.los(g, m.x, m.y, e.x, e.y, 'sight')) { vx = 0; vy = 0; } // mantiene la distancia entre lanzamientos
         else if (d > T.range) { if (!muro) { const st = (ot === 'fight' || ot === 'attack') ? 'agresiva' : gr.stance; const lim = ot === 'attack' ? 110 : st === 'agresiva' ? 70 : 20; const ax = m.slx != null ? m.slx : gr.x, ay = m.sly != null ? m.sly : gr.y; if (dist(e.x, e.y, ax, ay) > lim + T.range) m.target = null; else { vx = dx / d * spd; vy = dy / d * spd; } } else m.target = null; }
-        else if (m.atkT <= 0 && m.st > 6) { m.anim = 'windup'; m.animT = T.windup; m.st -= 8; m.strikeAt = e; gr.combatT = 3; }
+        else if (m.atkT <= 0 && m.st > 6) { m.anim = 'windup'; m.animT = T.windup; m.st -= 8; m.strikeAt = e; gr.combatT = 3; if (!g.clash1 && e.fac !== m.fac) { g.clash1 = true; Moment.fire(g, 'clash', e.x, e.y); } }
       }
     } else if (tg && tg.obj) {
       const ob = tg.obj; // estructura, mobiliario o escombro

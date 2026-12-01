@@ -99,7 +99,7 @@ function mainLoop(ts) {
       const t0 = performance.now(); while (G.t < G.replay.seek && !G.over && performance.now() - t0 < 30) Sim.step(G);
       $('fps').hidden = false; $('fps').textContent = I18n.t('Avanzando la repetición') + ' ' + fmtTime(G.t) + ' / ' + fmtTime(G.replay.seek);
       if (G.t >= G.replay.seek || G.over) { G.replay.seek = null; if (!Settings.v.fps) $('fps').hidden = true; if (G.replay.pos) { R.centerOn(G.replay.pos[0], G.replay.pos[1]); Director.userT = performance.now(); } G.paused = true; UI.flash(I18n.t('Repetición en el momento elegido: pulsa Espacio para seguir')); } }
-    Director.frame(G, dt);
+    Director.frame(G, dt); Moment.frame(G);
     UI.camera(dt); Civ.update(G, running ? dt * G.speed : 0);
     Sfx.frame(G);
     const t1 = performance.now(); R.frame(G); const rMs = performance.now() - t1;

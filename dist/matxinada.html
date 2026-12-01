@@ -56,6 +56,9 @@ body.editing #pauseBanner, body.editing #mainObj, body.editing #cmdCard, body.ed
 .obj { margin:3px 0; } .obj.other { color:var(--dim); }
 #tutBox { top:44px; left:226px; width:380px; background:rgba(40,32,20,.95); border:2px solid var(--warn); padding:8px; }
 #tutBox b { color:var(--warn); }
+#momentBox { top:38%; left:50%; transform:translate(-50%, -50%); font-size:42px; font-weight:bold; letter-spacing:3px; color:#ffe14d; text-shadow:3px 3px 0 #000, -2px -2px 0 #000; pointer-events:none; white-space:nowrap; }
+#momentBox.go { animation:momentIn 1.7s ease-out forwards; } @keyframes momentIn { 0% { opacity:0; transform:translate(-50%, -50%) scale(1.6); } 15% { opacity:1; transform:translate(-50%, -50%) scale(1); } 80% { opacity:1; } 100% { opacity:0; transform:translate(-50%, -60%) scale(1); } }
+@media (max-width:700px) { #momentBox { font-size:24px; } }
 .epi { border-left:4px solid var(--warn); padding:2px 10px; margin:8px 0; text-align:left; } .epi .ph { color:var(--warn); } .epi p { margin:3px 0; font-size:13px; }
 #dilBox { top:110px; left:50%; transform:translateX(-50%); width:400px; max-width:calc(100vw - 16px); background:var(--paper, #f4f0e0); color:var(--ink, #1a1418); border-top:8px solid var(--warn); padding:8px 12px; box-shadow:5px 5px 0 #000; }
 #dilBox .ph { color:#8a5a00; } #dilBox p { margin:4px 0 8px; } #dilBox button { display:block; width:100%; text-align:left; margin-top:6px; } #dilBox button.def { border-style:dashed; } #dilBox .dim { font-size:12px; margin:2px 0 4px 6px; color:#5a5048; }
@@ -299,6 +302,7 @@ body.editing #bottomPanel { left:auto; background:none; border:0; box-shadow:non
   <div id="tutBox" hidden></div>
   <div id="tipBox" hidden></div>
   <div id="dilBox" hidden></div>
+  <div id="momentBox" hidden></div>
   <div id="mainObj" hidden title="Objetivo principal · clic para ver todos (O)"></div>
   <div id="portraits"></div>
   <div id="fps" hidden></div>
@@ -1811,7 +1815,7 @@ const Sim = {
           Sim.throwStone(g, m, e); vx = 0; vy = 0; }
         else if (T.ranged && d > T.ranged.min && d <= T.ranged.range && ot !== 'attack' && Nav.los(g, m.x, m.y, e.x, e.y, 'sight')) { vx = 0; vy = 0; } // mantiene la distancia entre lanzamientos
         else if (d > T.range) { if (!muro) { const st = (ot === 'fight' || ot === 'attack') ? 'agresiva' : gr.stance; const lim = ot === 'attack' ? 110 : st === 'agresiva' ? 70 : 20; const ax = m.slx != null ? m.slx : gr.x, ay = m.sly != null ? m.sly : gr.y; if (dist(e.x, e.y, ax, ay) > lim + T.range) m.target = null; else { vx = dx / d * spd; vy = dy / d * spd; } } else m.target = null; }
-        else if (m.atkT <= 0 && m.st > 6) { m.anim = 'windup'; m.animT = T.windup; m.st -= 8; m.strikeAt = e; gr.combatT = 3; }
+        else if (m.atkT <= 0 && m.st > 6) { m.anim = 'windup'; m.animT = T.windup; m.st -= 8; m.strikeAt = e; gr.combatT = 3; if (!g.clash1 && e.fac !== m.fac) { g.clash1 = true; Moment.fire(g, 'clash', e.x, e.y); } }
       }
     } else if (tg && tg.obj) {
       const ob = tg.obj; // estructura, mobiliario o escombro
@@ -5220,7 +5224,7 @@ const Touch = {
     UI.onDown(Touch.ev(s.last, 0)); UI.onUp(Touch.ev(s.last, 0)); },
 };
 const Settings = {
-  v: { cb: false, uiScale: 1, volSfx: 1, volAmb: 1, volUi: 1, touch: 'auto', lowFx: false, autoPause: false, tips: true, areas: true, vol: 0.6, mute: false, lang: 'es', calmCam: false, director: true, fog: true, sectors: true, labels: false, fps: false, zoom: 3, camSpeed: 1, edge: false, keys: Object.assign({}, DEFAULT_KEYS) },
+  v: { cb: false, uiScale: 1, volSfx: 1, volAmb: 1, volUi: 1, touch: 'auto', lowFx: false, autoPause: false, tips: true, areas: true, vol: 0.6, mute: false, lang: 'es', calmCam: false, director: true, moments: true, music: true, fog: true, sectors: true, labels: false, fps: false, zoom: 3, camSpeed: 1, edge: false, keys: Object.assign({}, DEFAULT_KEYS) },
   load() { const s = Store.get('settings', null); if (s) { Object.assign(Settings.v, s); Settings.v.keys = Object.assign({}, DEFAULT_KEYS, s.keys || {}); } },
   // escala de la interfaz, controles táctiles y clase de daltonismo
   apply() { const z = Settings.v.uiScale || 1; for (const id of ['hud', 'menu', 'modal', 'hsCover']) { const e = $(id); if (e) e.style.zoom = z === 1 ? '' : z; }
@@ -5914,7 +5918,7 @@ const UI = {
     const o = g.over; const P = g.hs ? 'rev' : g.cfg.faction; const F = g.fac[P].stats; const E = g.fac[enemyOf(P)].stats;
     const next = g.cfg.mission && o.win ? Campaign.next(g.cfg.mission) : null;
     const head = g.hs || g.seeAll ? `<h2 class="win">GANA ${o.winner === 'rev' ? 'LA REVUELTA' : 'LA POLICÍA'}</h2>` : `<h2 class="${o.win ? 'win' : 'lose'}">${o.win ? 'VICTORIA' : 'DERROTA'}</h2>`;
-    Menus.modal(`${head}<p>${escapeHtml(o.why)}</p>${Epi.html(g)}<div class="paperbtns"><button id="paperData" type="button">Ver datos de la partida</button><button id="paperDl" type="button">Descargar portada</button></div><div class="paperwrap"><canvas id="paperCv"></canvas></div><div id="endData" hidden>
+    Menus.modal(`${head}<p>${escapeHtml(o.why)}</p>${Epi.html(g)}<div class="paperbtns"><button id="paperData" type="button">Ver datos de la partida</button><button id="paperDl" type="button">Descargar portada</button>${g.rec && g.rec.saved && !g.replay && RLink.can(g.rec.saved) ? '<button id="paperLink" type="button">Copiar enlace de la repetición</button>' : ''}</div><div class="paperwrap"><canvas id="paperCv"></canvas></div><div id="endData" hidden>
       <table class="stats"><tr><th></th><th>${FACTIONS[P].name}</th><th>${FACTIONS[enemyOf(P)].name}</th></tr>
       <tr><td>Grupos incorporados</td><td>${F.recruited}</td><td>${E.recruited}</td></tr><tr><td>Personajes fuera de combate</td><td>${F.lost}</td><td>${E.lost}</td></tr>
       <tr><td>Grupos rivales dispersados</td><td>${F.dispersed}</td><td>${E.dispersed}</td></tr><tr><td>Estructuras construidas</td><td>${F.built}</td><td>${E.built}</td></tr><tr><td>Elementos destruidos</td><td>${F.destroyed}</td><td>${E.destroyed}</td></tr>
@@ -5928,6 +5932,7 @@ const UI = {
         g.cfg.cityCamp ? null : ['Reintentar (misma configuración)', () => Game.restart()], ['Menú principal', () => Game.quit()]].filter(Boolean), true);
     UI.endTimeline(g); $('modal').querySelector('.box').classList.add('wide');
     const pc = $('paperCv'); try { Paper.render(g, pc); } catch (e) { console.error(e); pc.remove(); }
+    if ($('paperLink')) $('paperLink').onclick = () => RLink.copy(g.rec.saved);
     $('paperData').onclick = () => { const d = $('endData'); d.hidden = !d.hidden; $('paperData').textContent = I18n.t(d.hidden ? 'Ver datos de la partida' : 'Ocultar datos'); if (!d.hidden) d.scrollIntoView({ block: 'start' }); };
     $('paperDl').onclick = () => Paper.download(pc);
     { const box = $('modal').querySelector('.box'); box.scrollTop = 0; requestAnimationFrame(() => { box.scrollTop = 0; }); } // la portada se ve desde arriba
@@ -6369,6 +6374,28 @@ const Rec = {
   download(o) { downloadText('matxinada-repeticion-' + (o.date || '').slice(0, 16).replace(/[:T]/g, '-') + '.json', JSON.stringify(Object.assign({ format: 'matxinada-replay' }, o))); },
 };
 // =====================================================================
+// REPETICIONES POR ENLACE — la partida entera cabe en la dirección: …/MATXINADA/#r=…
+// =====================================================================
+// La simulación es determinista: basta con la configuración y las órdenes. Se comprimen (deflate) y van en el
+// fragmento de la dirección, que no llega a ningún servidor. Solo con mapas que todo el mundo tiene (el generado).
+const RLink = {
+  can(o) { return !!(o && o.cfg && Array.isArray(o.log) && !o.map && (!o.cfg.mapId || /^ficticio/.test(o.cfg.mapId))); },
+  b64(u8) { let s = ''; for (let i = 0; i < u8.length; i += 0x8000) s += String.fromCharCode.apply(null, u8.subarray(i, i + 0x8000)); return btoa(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); },
+  unb64(t) { t = t.replace(/-/g, '+').replace(/_/g, '/'); while (t.length % 4) t += '='; const s = atob(t), u = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) u[i] = s.charCodeAt(i); return u; },
+  async pipe(u8, stream) { const r = new Response(new Blob([u8]).stream().pipeThrough(stream)); return new Uint8Array(await r.arrayBuffer()); },
+  async encode(o) { const slim = { v: o.v, t: o.t, over: o.over, cfg: o.cfg, log: o.log, date: (o.date || '').slice(0, 10) }; const raw = new TextEncoder().encode(JSON.stringify(slim));
+    const z = await RLink.pipe(raw, new CompressionStream('deflate-raw')); return 'r=' + RLink.b64(z); },
+  async decode(h) { const z = RLink.unb64(h.replace(/^#?r=/, '')); const raw = await RLink.pipe(z, new DecompressionStream('deflate-raw')); return JSON.parse(new TextDecoder().decode(raw)); },
+  url(hash) { return location.href.split('#')[0] + '#' + hash; },
+  async copy(o, log) { const say = t => { if (log) log(I18n.t(t)); else UI.flash(I18n.t(t)); };
+    if (!RLink.can(o)) { say('Solo se pueden compartir por enlace las partidas en el mapa generado (los mapas reales no caben en un enlace): usa «Descargar»'); return; }
+    try { const u = RLink.url(await RLink.encode(o)); try { await navigator.clipboard.writeText(u); say('Enlace copiado: quien lo abra verá la repetición (' + Math.round(u.length / 1024) + ' KB)'); } catch (e) { prompt(I18n.t('Copia este enlace:'), u); } }
+    catch (e) { say('Este navegador no puede comprimir la repetición'); } },
+  // al abrir la página con #r=…
+  async boot() { if (!/^#r=/.test(location.hash)) return false; try { const o = await RLink.decode(location.hash); history.replaceState(null, '', location.pathname + location.search); Rec.play(o); return true; }
+    catch (e) { console.warn(e); Menus.alert(I18n.t('El enlace de repetición no es válido o está incompleto.')); return false; } },
+};
+// =====================================================================
 // EN LÍNEA 1 CONTRA 1 (beta): WebRTC con códigos para copiar y pegar, y órdenes sincronizadas por turnos
 // =====================================================================
 // La simulación es determinista: los dos equipos ejecutan las mismas órdenes en el mismo tick. Cada orden se programa
@@ -6469,7 +6496,7 @@ function mainLoop(ts) {
       const t0 = performance.now(); while (G.t < G.replay.seek && !G.over && performance.now() - t0 < 30) Sim.step(G);
       $('fps').hidden = false; $('fps').textContent = I18n.t('Avanzando la repetición') + ' ' + fmtTime(G.t) + ' / ' + fmtTime(G.replay.seek);
       if (G.t >= G.replay.seek || G.over) { G.replay.seek = null; if (!Settings.v.fps) $('fps').hidden = true; if (G.replay.pos) { R.centerOn(G.replay.pos[0], G.replay.pos[1]); Director.userT = performance.now(); } G.paused = true; UI.flash(I18n.t('Repetición en el momento elegido: pulsa Espacio para seguir')); } }
-    Director.frame(G, dt);
+    Director.frame(G, dt); Moment.frame(G);
     UI.camera(dt); Civ.update(G, running ? dt * G.speed : 0);
     Sfx.frame(G);
     const t1 = performance.now(); R.frame(G); const rMs = performance.now() - t1;
@@ -6483,6 +6510,23 @@ function mainLoop(ts) {
   requestAnimationFrame(mainLoop);
 }
 
+// =====================================================================
+// MOMENTOS DESTACADOS — un segundo de cámara lenta, zum y un rótulo en lo que importa
+// =====================================================================
+// Solo es presentación: la simulación hace los mismos pasos, solo más despacio un instante. No en línea ni en el banco.
+const MOMENTS = {
+  clash: { t: '¡PRIMER CHOQUE!', s: 'siren' }, port: { t: '¡DETIENEN A LA PORTAVOZ!', s: 'siren' }, asm: { t: '¡LA ASAMBLEA DICE SÍ!', s: 'cheer' },
+  punta: { t: 'HORA PUNTA', s: 'siren' }, desal: { t: 'ORDEN DE DESALOJO', s: 'siren' }, peel: { t: 'RETIRAN LA SENTADA', s: 'siren' },
+};
+const Moment = {
+  fire(g, k, x, y) { if (!g || g.demo || g.cfg.bench || g.net || g.replay && g.replay.seek != null || Settings.v.moments === false || !MOMENTS[k]) return;
+    if (g.moment && performance.now() - g.moment.t0 < 4000) return; g.momentDone = g.momentDone || {}; if (g.momentDone[k] && k !== 'asm') return; g.momentDone[k] = true;
+    g.moment = { k, x, y, t0: performance.now(), sp: null, z0: null }; },
+  frame(g) { const M = g && g.moment; if (!M) return; const el = $('momentBox'), e = (performance.now() - M.t0) / 1000;
+    if (M.sp == null) { M.sp = g.speed; M.z0 = R.cam.z; g.speed = Math.min(g.speed, 0.35); el.textContent = I18n.t(MOMENTS[M.k].t); el.hidden = false; el.classList.remove('go'); void el.offsetWidth; el.classList.add('go'); Sfx.play(MOMENTS[M.k].s, M.x, M.y);
+      if (M.x != null && !Settings.v.calmCam) { M.zoomed = true; R.cam.z = Math.min(8, M.z0 + 1); R.fitBuf(); R.centerOn(M.x, M.y); Director.userT = performance.now(); } } // zum de un paso entero: el pixel art no admite zum fraccionario
+    if (e >= 1.7) { g.speed = M.sp; if (M.zoomed) { R.cam.z = M.z0; R.fitBuf(); R.centerOn(M.x, M.y); } el.hidden = true; g.moment = null; } },
+};
 // =====================================================================
 // DEMOSTRACIÓN DE FONDO EN LOS MENÚS (IA contra IA)
 // =====================================================================
@@ -6573,10 +6617,10 @@ const Menus = {
       <div class="mis"><b>En línea 1 contra 1 (beta)</b><span>Contra otra persona, cada una en su navegador: conexión directa con códigos para copiar y pegar.</span><div class="row"><button id="mNet">Jugar en línea</button></div></div>
       <div class="mis"><b>Espectador</b><span>La IA juega contra sí misma en el mapa seleccionado. Puedes mirarlo todo y acelerar con T (×1, ×2, ×4).</span><div class="row"><button id="mSp">Mirar una partida</button></div></div>
       <div class="mis"><b>Repeticiones</b><span>${rp ? 'Última partida grabada: ' + escapeHtml(rp.date.slice(0, 16).replace('T', ' ')) + ' · ' + fmtTime(rp.t) + (rp.over ? ' · ' + escapeHtml(rp.over.why) : '') : 'Todavía no hay ninguna partida grabada: cada partida se graba sola al terminar o al salir.'}</span>
-      <div class="row">${rp ? '<button id="mRp">Ver la última</button><button id="mRd">Descargar</button>' : ''}<label class="filebtn">Abrir archivo de repetición… <input type="file" id="mRf" accept=".json" hidden></label></div><div id="mLog"></div></div>`);
+      <div class="row">${rp ? '<button id="mRp">Ver la última</button><button id="mRd">Descargar</button>' + (RLink.can(rp) ? '<button id="mRl">Copiar enlace</button>' : '') : ''}<label class="filebtn">Abrir archivo de repetición… <input type="file" id="mRf" accept=".json" hidden></label></div><div id="mLog"></div></div>`);
     Menus.wire(el); $('mSurv').onclick = () => Survival.start(); $('mNet').onclick = () => Net.menu(); $('mDr').onclick = () => Quick.start('rev', Quick.today()); $('mDp').onclick = () => Quick.start('pol', Quick.today());
     $('mSp').onclick = () => Game.start({ mode: 'free', faction: 'rev', diff: 'normal', startRes: 'medio', unitLimit: 1200, victory: 'presion', barrios: 'progresivo', seed: (Math.random() * 1e6) | 0, mapId: MapLib.selected(), timeLimit: 720, spect: true });
-    if (rp) { $('mRp').onclick = () => Rec.play(rp); $('mRd').onclick = () => Rec.download(rp); }
+    if (rp) { $('mRp').onclick = () => Rec.play(rp); $('mRd').onclick = () => Rec.download(rp); if ($('mRl')) $('mRl').onclick = () => RLink.copy(rp, t => { $('mLog').textContent = t; }); }
     $('mRf').onchange = async e => { const f = e.target.files[0]; if (!f) return; try { const o = JSON.parse(await f.text()); if (o.format !== 'matxinada-replay') throw new Error('no es un archivo de repetición de MATXINADA'); Rec.play(o); } catch (err) { $('mLog').innerHTML = '<div class="neg">' + escapeHtml(err.message) + '</div>'; } }; },
   quick() { const best = Store.get('quickBest', { rev: 0, pol: 0 });
     Menus.modal(`<h2>Partida rápida</h2><p>12 minutos en el mapa seleccionado, con comisario, hora del día, clima y un evento al azar. Al acabar, una puntuación para comparar.</p><p class="dim">Récord: revuelta ${best.rev || 0} · policía ${best.pol || 0}</p>
@@ -6686,7 +6730,7 @@ const Menus = {
   settings() {
     const v = Settings.v; const chk = (k, l) => `<label class="chk"><input type="checkbox" data-set="${k}" ${v[k] ? 'checked' : ''}> ${l}</label>`;
     const el = Menus.show(Menus.header('Ajustes') + `<div class="cols"><div>
-      ${chk('lowFx', 'Reducir efectos (menos partículas, humo y fuego)')}${chk('cb', 'Modo daltonismo (moral en azul, amarillo y naranja; avisos con símbolos)')}${chk('calmCam', 'Reducir movimiento de cámara (sin desplazamiento por bordes)')}${chk('director', 'Cámara de director en espectador y repeticiones')}${chk('edge', 'Mover la cámara al llevar el ratón al borde')}
+      ${chk('lowFx', 'Reducir efectos (menos partículas, humo y fuego)')}${chk('cb', 'Modo daltonismo (moral en azul, amarillo y naranja; avisos con símbolos)')}${chk('calmCam', 'Reducir movimiento de cámara (sin desplazamiento por bordes)')}${chk('director', 'Cámara de director en espectador y repeticiones')}${chk('moments', 'Momentos destacados (un instante de cámara lenta en lo importante)')}${chk('music', 'Música de tensión (por capas, según cómo vaya la jornada)')}${chk('edge', 'Mover la cámara al llevar el ratón al borde')}
       ${chk('fog', 'Mostrar zonas fuera de la vista de tu facción')}${chk('sectors', 'Mostrar color y bordes de sectores')}${chk('labels', 'Etiquetas de todos los grupos')}${chk('fps', 'Panel de rendimiento (FPS y entidades) · F3')}
       ${chk('autoPause', 'Pausa automática ante avisos importantes (te atacan, un grupo está a punto de dispersarse, pierdes un sector)')}${chk('tips', 'Consejos las primeras veces que pasa algo')}${chk('areas', 'Mostrar el área que ocupa cada grupo')}${chk('mute', 'Silenciar el sonido · M')}
       <label>Idioma · Hizkuntza <select id="sLang" data-noi18n><option value="es"${v.lang !== 'eu' ? ' selected' : ''}>Castellano</option><option value="eu"${v.lang === 'eu' ? ' selected' : ''}>Euskara</option></select></label>
@@ -6883,7 +6927,24 @@ const Sfx = {
       if (g.phase && g.phase.k === 'desal' && !g.phase.result) tense += 0.3; if (g.press) tense += Math.max(g.press.pres, g.press.norm) / 250; if (g.esc && g.esc.lvl >= 2) tense += 0.2; }
     crowd = Math.min(1, crowd); tense = Math.min(1, tense);
     B.gm.gain.setTargetAtTime(0.06 * crowd, now, 0.8); B.bp.frequency.setTargetAtTime(420 + 260 * tense, now, 1);
-    B.gp.gain.setTargetAtTime(0.035 * tense, now, tense > 0.3 ? 1.2 : 2.5); B.lp.frequency.setTargetAtTime(260 + 600 * tense, now, 1.5); },
+    B.gp.gain.setTargetAtTime(0.035 * tense, now, tense > 0.3 ? 1.2 : 2.5); B.lp.frequency.setTargetAtTime(260 + 600 * tense, now, 1.5);
+    Sfx.music(g, live, tense); },
+  // música por capas (generada): pulso grave desde tensión media, ostinato de bajo y trémolo de cuerdas cuando todo se decide
+  music(g, live, tense) { const c = Sfx.ctx, now = c.currentTime; if (Settings.v.music === false || !g || !live || g.over || g.demo) { Sfx.musT = 0; Sfx.musLvl = 0; if (Sfx.trem) Sfx.trem.g.gain.setTargetAtTime(0, now, 0.5); return; }
+    const climax = !!(g.pulso && g.pulso.climax && g.moment == null && g.t - (g.pulso.last || 0) < 120) || (g.phase && g.phase.k === 'desal' && !g.phase.result);
+    const lvl = Sfx.musLvl = (Sfx.musLvl || 0) * 0.98 + Math.min(1, tense + (climax ? 0.35 : 0)) * 0.02, out = Sfx.bus ? Sfx.bus.amb : Sfx.master;
+    const bpm = 84 + 40 * lvl, beat = 60 / bpm; if (!Sfx.musT || Sfx.musT < now) { Sfx.musT = now + 0.05; Sfx.musStep = 0; }
+    while (Sfx.musT < now + 0.2) { const t = Sfx.musT, st = Sfx.musStep;
+      if (lvl > 0.28) { // pulso grave
+        const o = c.createOscillator(), gn = c.createGain(); o.type = 'sine'; o.frequency.setValueAtTime(st % 4 === 0 ? 70 : 58, t); o.frequency.exponentialRampToValueAtTime(38, t + 0.18); gn.gain.setValueAtTime(0.0001, t); gn.gain.exponentialRampToValueAtTime(0.09 * Math.min(1, (lvl - 0.28) * 2.2) * (st % 2 ? 0.55 : 1), t + 0.01); gn.gain.exponentialRampToValueAtTime(0.0001, t + 0.3); o.connect(gn); gn.connect(out); o.start(t); o.stop(t + 0.32); }
+      if (lvl > 0.5 && st % 2 === 0) { // ostinato de bajo: la menor, fa, sol, mi
+        const f = [55, 43.65, 49, 41.2][Math.floor(st / 8) % 4], o = c.createOscillator(), lp = c.createBiquadFilter(), gn = c.createGain(); o.type = 'sawtooth'; o.frequency.value = f * 2; lp.type = 'lowpass'; lp.frequency.value = 300 + 500 * lvl;
+        gn.gain.setValueAtTime(0.0001, t); gn.gain.exponentialRampToValueAtTime(0.03 * Math.min(1, (lvl - 0.5) * 3), t + 0.02); gn.gain.exponentialRampToValueAtTime(0.0001, t + beat * 0.9); o.connect(lp); lp.connect(gn); gn.connect(out); o.start(t); o.stop(t + beat); }
+      Sfx.musT += beat / 2; Sfx.musStep = (st + 1) % 32; }
+    // trémolo de cuerdas en el clímax
+    if (!Sfx.trem) { const o1 = c.createOscillator(), o2 = c.createOscillator(), lfo = c.createOscillator(), lg = c.createGain(), bp = c.createBiquadFilter(), gn = c.createGain(); o1.type = o2.type = 'sawtooth'; o1.frequency.value = 220; o2.frequency.value = 329.6; o2.detune.value = 7; lfo.frequency.value = 9; lg.gain.value = 0.5; bp.type = 'bandpass'; bp.frequency.value = 900; bp.Q.value = 0.8; gn.gain.value = 0;
+      const am = c.createGain(); am.gain.value = 0.5; lfo.connect(lg); lg.connect(am.gain); o1.connect(bp); o2.connect(bp); bp.connect(am); am.connect(gn); gn.connect(out); o1.start(); o2.start(); lfo.start(); Sfx.trem = { g: gn }; }
+    Sfx.trem.g.gain.setTargetAtTime(lvl > 0.7 ? 0.012 * (lvl - 0.7) / 0.3 : 0, now, 1.2); },
   frame(g) {
     if (Sfx.ok && Sfx.noise) Sfx.bg(g, !!g && !g.paused && Settings.v.mute !== true);
     if (!Sfx.ok || !g || g.demo || g.over) return; const c = Sfx.ctx, now = c.currentTime, live = !g.paused && Settings.v.mute !== true; const P = g.cfg.faction;
@@ -7023,6 +7084,10 @@ function privatePatios(md) {
 // Lo que no está en la lista se queda en castellano.
 // =====================================================================
 const EU = {
+  'Música de tensión (por capas, según cómo vaya la jornada)': 'Tentsio-musika (geruzaka, eguna nola doan)',
+  '¡PRIMER CHOQUE!': 'LEHEN TALKA!', '¡DETIENEN A LA PORTAVOZ!': 'BOZERAMAILEA ATXILOTU DUTE!', '¡LA ASAMBLEA DICE SÍ!': 'BATZARRAK BAIETZ DIO!', 'HORA PUNTA': 'PUNTAKO ORDUA', 'ORDEN DE DESALOJO': 'HUSTEKO AGINDUA', 'RETIRAN LA SENTADA': 'ESERIALDIA KENTZEN DUTE', 'Momentos destacados (un instante de cámara lenta en lo importante)': 'Une nabarmenak (kamera geldoko une bat garrantzitsuan)',
+  'Copiar enlace de la repetición': 'Errepikapenaren esteka kopiatu', 'Copiar enlace': 'Esteka kopiatu', 'Copia este enlace:': 'Kopiatu esteka hau:', 'Enlace copiado: quien lo abra verá la repetición (# KB)': 'Esteka kopiatuta: irekitzen duenak errepikapena ikusiko du (# KB)',
+  'Solo se pueden compartir por enlace las partidas en el mapa generado (los mapas reales no caben en un enlace): usa «Descargar»': 'Sortutako mapako partidak bakarrik parteka daitezke esteka bidez (benetako mapak ez dira esteka batean sartzen): erabili «Descargar»', 'Este navegador no puede comprimir la repetición': 'Nabigatzaile honek ezin du errepikapena konprimitu', 'El enlace de repetición no es válido o está incompleto.': 'Errepikapenaren esteka ez da baliozkoa edo osatu gabe dago.',
   'La policía retira la sentada a pulso, de uno en uno': 'Poliziak eserialdia banan-banan kentzen du', 'Para retirar la sentada a pulso hace falta el aviso de disolución cumplido': 'Eserialdia banan-banan kentzeko desegiteko abisua bete behar da', 'sentada retirada a pulso': 'eserialdia banan-banan kenduta',
   // dilemas
   'La asamblea decide': 'Batzarrak erabakitzen du', 'Decisión de jefatura': 'Buruzagitzaren erabakia', '{}: jefatura decide «{}»': '{}: buruzagitzak «{}» erabakitzen du', '{}: la asamblea decide «{}»': '{}: batzarrak «{}» erabakitzen du', '{}: jefatura decide «{}» (sin respuesta a tiempo)': '{}: buruzagitzak «{}» erabakitzen du (garaiz erantzun gabe)', '{}: la asamblea decide «{}» (sin respuesta a tiempo)': '{}: batzarrak «{}» erabakitzen du (garaiz erantzun gabe)',
@@ -8010,6 +8075,7 @@ const Asamblea = {
       out[res]++;
       if (res === 'no') { gr.morale = Math.max(0, gr.morale - 3); }
       else for (const d of doers) { Asamblea.exec(g, d, kind, x, y); d.morale = Math.min(100, d.morale + 4); d.asmT = g.t + ASM.boost; d.cohesion = Math.min(1, (d.cohesion || 0.5) + 0.1); }
+      if (res === 'si' && gr.fac === g.cfg.faction && tot(gr) >= 150) Moment.fire(g, 'asm', gr.x, gr.y);
       if (gr.fac === g.cfg.faction && !g.demo) Fx.text(g, gr.x, gr.y - 34, I18n.t(res === 'si' ? '¡SÍ!' : res === 'mitad' ? 'MITAD' : 'NO'), res === 'si' ? '#7dffb0' : res === 'mitad' ? '#ffe14d' : '#ff7050'); }
     if (out.si + out.mitad) g.fac.rev.stats.asmOk = (g.fac.rev.stats.asmOk || 0) + 1;
     if (g.cfg.faction === 'rev' && !g.demo && out.si + out.mitad + out.no) Sim.note(g, 'Asamblea (' + ASM_KINDS[kind] + '): ' + [out.si ? out.si + ' sí' : '', out.mitad ? out.mitad + ' a medias' : '', out.no ? out.no + ' no' : ''].filter(Boolean).join(', '), out.no && !out.si ? 'warn' : 'info', 'rev');
@@ -8035,7 +8101,7 @@ const Peel = {
       if (!legal) { if (!s.peelNote && P.fac === g.cfg.faction && !g.demo) { s.peelNote = true; Sim.note(g, 'Para retirar la sentada a pulso hace falta el aviso de disolución cumplido', 'warn', 'pol', { x: s.x, y: s.y }); } continue; }
       let k = 0; for (let i = 0; i < n; i++) { if (s.mass > 0) { s.mass--; k++; continue; } const m = s.members.find(q => !q.dead && !q.down && !q.vip); if (!m || s.alive <= 2) break; Sim.makeLeaver(g, m, false, true); k++; }
       if (!k) continue; s.members = s.members.filter(m => !m.dead); if (g.arr) g.arr.left = (g.arr.left || 0) + k; Opinion.add(g, PEEL.op * k, 'sentada retirada a pulso', s.x, s.y);
-      if (!s.peelNote && !g.demo) { s.peelNote = true; Sim.note(g, 'La policía retira la sentada a pulso, de uno en uno', g.cfg.faction === 'pol' ? 'info' : 'warn', null, { x: s.x, y: s.y }); Tips.show(g, 'peel'); } } },
+      if (!s.peelNote && !g.demo) { s.peelNote = true; Sim.note(g, 'La policía retira la sentada a pulso, de uno en uno', g.cfg.faction === 'pol' ? 'info' : 'warn', null, { x: s.x, y: s.y }); Tips.show(g, 'peel'); Moment.fire(g, 'peel', s.x, s.y); } } },
 };
 // =====================================================================
 // PERSONAJES — portavoz, fotógrafa, abogada y comisario
@@ -8058,7 +8124,7 @@ const Chars = {
   lose(g, m, det) { const C = g.chars; if (!C || C.lostT != null || m.id !== C.mid) return; const P = g.cfg.faction; C.lostT = g.t; C.det = det; C.mid = null;
     for (const q of groupsOf(g, 'rev')) q.morale = Math.max(0, q.morale - 8); if (det) Opinion.add(g, 3, 'detención de la portavoz', m.x, m.y);
     const txt = det ? 'Detienen a la portavoz ' + C.port + ': la asamblea se desorganiza' : 'La portavoz ' + C.port + ' acaba en el hospital: la asamblea se desorganiza';
-    if (!g.demo) { Sim.note(g, txt, P === 'rev' ? 'bad' : 'good', null, { x: m.x, y: m.y }); Timeline.ev(g, 'event', txt, 'pol', m.x, m.y); } },
+    if (!g.demo) { Sim.note(g, txt, P === 'rev' ? 'bad' : 'good', null, { x: m.x, y: m.y }); Timeline.ev(g, 'event', txt, 'pol', m.x, m.y); } if (det) Moment.fire(g, 'port', m.x, m.y); },
   portIn(g, gr) { const C = g.chars; return !!(C && C.mid != null && gr.members.some(m => m.id === C.mid && !m.dead)); },
   portLost(g) { const C = g.chars; return !!(C && C.lostT != null); },
   delayK(g, gr) { return (gr.asmT > g.t ? 0.3 : 1) * (gr.fac === 'rev' && Chars.portLost(g) ? 1.5 : 1); },
@@ -8155,7 +8221,7 @@ const Phase = {
     const x = (S.cx + .5) * TILE, y = (S.cy + .5) * TILE;
     Sfx.play('siren', x, y);
     Sim.note(g, g.cfg.faction === 'rev' ? 'Orden de desalojo de ' + S.name + ': resiste 3 minutos' : 'Orden de desalojo: recupera ' + S.name + ' en 3 minutos', g.cfg.faction === 'rev' ? 'bad' : 'warn', null, { x, y, pause: true });
-    Timeline.ev(g, 'desal', 'Orden de desalojo de ' + S.name, 'pol', x, y); },
+    Timeline.ev(g, 'desal', 'Orden de desalojo de ' + S.name, 'pol', x, y); Moment.fire(g, 'desal', x, y); },
   result(g, w) { const P = g.phase; P.result = w; const S = g.sectors[P.target], x = (S.cx + .5) * TILE, y = (S.cy + .5) * TILE;
     for (const gr of g.groups) if (!gr.dead) gr.morale = clamp(gr.morale + (gr.fac === w ? 12 : -15), 0, 100);
     if (w === 'rev') g.fac.pol.res.a = Math.max(0, g.fac.pol.res.a - 50);
@@ -8210,7 +8276,7 @@ const Pulso = {
     else if (k === 'caceroladas') { for (const q of groupsOf(g, 'rev')) q.morale = Math.min(100, q.morale + 8); g.press.pres = Math.min(100, g.press.pres + 3); }
     else if (k === 'comerciantes') { g.press.norm = Math.min(100, g.press.norm + 5); }
     else if (k === 'bocadillo') { for (const q of g.groups) if (!q.dead) { q.morale = Math.min(100, q.morale + 6); q.fatigue = Math.max(0, (q.fatigue || 0) - 15); } x = y = null; }
-    else if (k === 'decisivo') { if (g.arr) { g.arr.acc += 120; } const F = g.fac.pol; F.res.a += 60; F.alert = Math.min(4, F.alert + 1); }
+    else if (k === 'decisivo') { if (g.arr) { g.arr.acc += 120; } const F = g.fac.pol; F.res.a += 60; F.alert = Math.min(4, F.alert + 1); Moment.fire(g, 'punta', x, y); }
     if (!g.demo) { Sim.note(g, E.name + ': ' + txt, 'warn', null, x != null ? { x, y, pause: k === 'decisivo' } : null); Timeline.ev(g, 'event', E.name, E.fav || null, x, y); } },
 };
 // =====================================================================
@@ -8663,7 +8729,7 @@ function boot() {
   Rec.install();
   setTimeout(() => Settings.apply(), 0);
   Settings.load(); Sprites.init(); UIIcons.init(); R.init(); UI.init();
-  $('hud').hidden = true; Menus.main(); I18n.apply();
+  $('hud').hidden = true; Menus.main(); I18n.apply(); setTimeout(() => RLink.boot(), 400); addEventListener('hashchange', () => RLink.boot());
   requestAnimationFrame(mainLoop);
   const fav = document.createElement('link'); fav.rel = 'icon'; fav.href = LOGO_PNG; document.head.appendChild(fav);
   window.MATXINADA = window.REVUELTA = { get G() { return G; }, Sim, Nav, Build, Orders, Abil, Saves, MapLib, Game, Menus, UI, R, Settings, AI, Destr, Cover, Push };

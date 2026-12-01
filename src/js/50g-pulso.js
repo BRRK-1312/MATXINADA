@@ -44,6 +44,6 @@ const Pulso = {
     else if (k === 'caceroladas') { for (const q of groupsOf(g, 'rev')) q.morale = Math.min(100, q.morale + 8); g.press.pres = Math.min(100, g.press.pres + 3); }
     else if (k === 'comerciantes') { g.press.norm = Math.min(100, g.press.norm + 5); }
     else if (k === 'bocadillo') { for (const q of g.groups) if (!q.dead) { q.morale = Math.min(100, q.morale + 6); q.fatigue = Math.max(0, (q.fatigue || 0) - 15); } x = y = null; }
-    else if (k === 'decisivo') { if (g.arr) { g.arr.acc += 120; } const F = g.fac.pol; F.res.a += 60; F.alert = Math.min(4, F.alert + 1); }
+    else if (k === 'decisivo') { if (g.arr) { g.arr.acc += 120; } const F = g.fac.pol; F.res.a += 60; F.alert = Math.min(4, F.alert + 1); Moment.fire(g, 'punta', x, y); }
     if (!g.demo) { Sim.note(g, E.name + ': ' + txt, 'warn', null, x != null ? { x, y, pause: k === 'decisivo' } : null); Timeline.ev(g, 'event', E.name, E.fav || null, x, y); } },
 };

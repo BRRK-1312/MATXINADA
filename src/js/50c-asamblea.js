@@ -19,6 +19,7 @@ const Asamblea = {
       out[res]++;
       if (res === 'no') { gr.morale = Math.max(0, gr.morale - 3); }
       else for (const d of doers) { Asamblea.exec(g, d, kind, x, y); d.morale = Math.min(100, d.morale + 4); d.asmT = g.t + ASM.boost; d.cohesion = Math.min(1, (d.cohesion || 0.5) + 0.1); }
+      if (res === 'si' && gr.fac === g.cfg.faction && tot(gr) >= 150) Moment.fire(g, 'asm', gr.x, gr.y);
       if (gr.fac === g.cfg.faction && !g.demo) Fx.text(g, gr.x, gr.y - 34, I18n.t(res === 'si' ? '¡SÍ!' : res === 'mitad' ? 'MITAD' : 'NO'), res === 'si' ? '#7dffb0' : res === 'mitad' ? '#ffe14d' : '#ff7050'); }
     if (out.si + out.mitad) g.fac.rev.stats.asmOk = (g.fac.rev.stats.asmOk || 0) + 1;
     if (g.cfg.faction === 'rev' && !g.demo && out.si + out.mitad + out.no) Sim.note(g, 'Asamblea (' + ASM_KINDS[kind] + '): ' + [out.si ? out.si + ' sí' : '', out.mitad ? out.mitad + ' a medias' : '', out.no ? out.no + ' no' : ''].filter(Boolean).join(', '), out.no && !out.si ? 'warn' : 'info', 'rev');
