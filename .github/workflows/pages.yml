@@ -32,6 +32,7 @@ jobs:
           node build.js
           mkdir -p _site
           cp dist/matxinada.html _site/index.html
+          cp web/* _site/
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:

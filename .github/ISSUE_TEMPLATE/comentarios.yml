@@ -1,0 +1,70 @@
+name: Comentarios de una partida
+description: Cuéntanos cómo te ha ido una partida de MATXINADA (lo que te gustó, lo que no, lo que no entendiste)
+title: "[Partida] "
+labels: ["comentarios"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        ¡Gracias por jugar! Si al acabar la partida pulsaste **«Copiar resumen para comentarios»**, pégalo en el primer campo: así sabemos exactamente qué partida fue.
+  - type: textarea
+    id: resumen
+    attributes:
+      label: Resumen de la partida
+      description: Pega aquí el resumen que copia el juego al acabar (si lo tienes).
+      render: text
+  - type: dropdown
+    id: modo
+    attributes:
+      label: ¿Qué jugaste?
+      options:
+        - Primera jornada (guiada)
+        - Partida rápida
+        - Modo libre (presión, 30 min)
+        - Modo libre (presión, 12 min)
+        - Campaña
+        - Campaña de ciudad
+        - En línea 1 contra 1
+        - Otro
+    validations:
+      required: true
+  - type: dropdown
+    id: bando
+    attributes:
+      label: Bando
+      options:
+        - Revuelta
+        - Policía
+    validations:
+      required: true
+  - type: dropdown
+    id: justo
+    attributes:
+      label: ¿Te pareció justa la partida?
+      options:
+        - Muy fácil
+        - Algo fácil
+        - Justa
+        - Algo difícil
+        - Muy difícil
+  - type: textarea
+    id: bien
+    attributes:
+      label: Lo que más te gustó
+  - type: textarea
+    id: mal
+    attributes:
+      label: Lo que te frustró, aburrió o no entendiste
+    validations:
+      required: true
+  - type: textarea
+    id: ideas
+    attributes:
+      label: Ideas o fallos que viste
+  - type: dropdown
+    id: equipo
+    attributes:
+      label: ¿Dónde jugaste?
+      options:
+        - Ordenador
+        - Móvil o tableta
