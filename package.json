@@ -1,0 +1,14 @@
+{
+  "name": "matxinada",
+  "version": "0.22.0",
+  "private": true,
+  "description": "MATXINADA: estrategia urbana en tiempo real (revuelta contra policía) en un único HTML",
+  "scripts": {
+    "build": "node build.js",
+    "test": "node tests/run.js",
+    "bench": "node build.js && node tests/bench-presion.js 10",
+    "bench:corta": "node build.js && node tests/bench-presion.js 6 720",
+    "online": "node build.js && node tests/online.js"
+  },
+  "devDependencies": { "playwright": "^1.40.0" }
+}

@@ -1,0 +1,14 @@
+const { chromium } = require('playwright');
+(async () => { const b = await chromium.launch(); const ctx = await b.newContext({ viewport: { width: 1300, height: 850 }, hasTouch: true }); const p = await ctx.newPage(); const errs = []; p.on('pageerror', e => errs.push(e.message + ' ' + (e.stack||'').split('\n').slice(0,3).join('|')));
+  await p.goto('file://' + require('path').resolve(__dirname, '../dist/matxinada.html') + ''); await p.waitForTimeout(1200);
+  await p.evaluate(() => { Game.start({ mode: 'free', faction: 'rev', diff: 'normal', startRes: 'medio', unitLimit: 500, victory: 'territorio', barrios: 'progresivo', seed: 5, mapId: 'ficticio', timeLimit: 720 }); });
+  await p.waitForTimeout(800);
+  const pos = await p.evaluate(() => { Settings.v.calmCam = true; G.paused = true; const gr = groupsOf(G, 'rev')[1]; const m = gr.members[0]; R.centerOn(m.x, m.y); return { x: (m.x - Math.floor(R.cam.x)) * R.cam.z, y: (m.y - 5 - Math.floor(R.cam.y)) * R.cam.z, tb: !document.getElementById('touchBar').hidden }; });
+  const cdp = await ctx.newCDPSession(p);
+  const touch = async (type, pts) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: pts });
+  await touch('touchStart', [{ x: pos.x, y: pos.y }]); await touch('touchEnd', []); await p.waitForTimeout(100);
+  const sel = await p.evaluate(([x,y]) => [G.sel.length, UI.mouseW, R.screenToWorld(x,y), groupsOf(G,'rev')[1].members[0].x, groupsOf(G,'rev')[1].members[0].y, document.elementFromPoint(x,y).id, !!UI.pickMember(...R.screenToWorld(x,y), null, 8)], [pos.x,pos.y]);
+  await touch('touchStart', [{ x: pos.x + 150, y: pos.y + 30 }]); await p.waitForTimeout(650); await touch('touchEnd', []); await p.waitForTimeout(100);
+  const ord = await p.evaluate(() => G.sel.map(g => g.orders.length && g.orders[0].t));
+  await p.screenshot({ path: require('path').resolve(__dirname, 'touch.png') });
+  console.log(JSON.stringify({ pos, sel, ord })); console.log(errs.join('\n') || 'no errors'); await b.close(); })();

@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MATXINADA</title>
+<style>
+/*@@STYLE@@*/
+</style>
+</head>
+<body>
+<canvas id="game"></canvas>
+<div id="hsCover" hidden><div class="hsbox"><h2 id="hsTitle"></h2><p id="hsText"></p><button id="hsGo" class="big">Empezar mi turno</button> <button id="hsMenu">Menú</button></div></div>
+<div id="hud" hidden>
+  <div id="topbar">
+    <span id="facBadge" hidden>—</span>
+    <span class="res" id="resA"></span><span class="res" id="resM"></span><span class="res" id="resC" data-cx="moral"></span><span class="res" id="resX" data-cx="protocolo"></span><span class="res" id="resO" data-cx="opinion"></span><span class="res" id="resP" data-cx="presion"></span>
+    <span class="sp"></span><span id="modeLabel" hidden></span>
+    <span id="clock">0:00</span><span class="sp"></span>
+    <button id="btnObj" class="ib" title="Objetivos (O)" aria-label="Objetivos"><svg class="ico2" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3"/></svg></button>
+    <button id="btnSpeed" class="ib" title="Velocidad (T)">×1</button>
+    <button id="btnPause" class="ib" title="Pausa táctica (Espacio)" aria-label="Pausa táctica"></button>
+    <button id="btnHelp" class="ib" title="Instrucciones · Argibideak (F1)" aria-label="Ayuda">?</button>
+    <button id="btnMenu" class="ib" title="Menú (Esc)" aria-label="Menú"><svg class="ico2" viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+  </div>
+  <div id="pauseFrame" hidden></div>
+  <div id="pauseBanner" hidden>PAUSA · ESPACIO reanuda</div>
+  <div id="notes"></div>
+  <div id="bottomPanel"><div id="cmdCard"></div><div id="selPanel"></div><div id="minimapWrap"><canvas id="minimap"></canvas><div id="attrib"></div></div></div>
+  <div id="cardTip" hidden></div>
+  <div id="objPanel" hidden></div>
+  <div id="tutBox" hidden></div>
+  <div id="tipBox" hidden></div>
+  <div id="mainObj" hidden title="Objetivo principal · clic para ver todos (O)"></div>
+  <div id="portraits"></div>
+  <div id="fps" hidden></div>
+  <div id="touchBar" hidden><button id="tbShift" title="Los toques añaden o quitan de la selección">＋ Selección</button><button id="tbAll">Todos</button><button id="tbFocus">Centrar</button><button id="tbOrd" title="Toque largo: orden en ese punto · Con esto activado, un toque corto también da la orden">Toque = orden</button></div>
+</div>
+<div id="tooltip" hidden></div>
+<div id="menu"></div>
+<div id="modal" hidden></div>
+<script>
+/*@@SCRIPT@@*/
+</script>
+</body>
+</html>

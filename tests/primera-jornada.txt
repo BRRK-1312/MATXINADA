@@ -1,0 +1,11 @@
+const o = {}; await run({ mode: 'campaign', mission: 'pj', faction: 'rev', diff: 'normal', seed: 1000, mapId: 'ficticio', unitLimit: 1200, barrios: 'progresivo', startRes: 'medio', victory: 'territorio' }, 2);
+const st = () => G.tutorial.step; o.s0 = st(); const m = groupsOf(G, 'rev').find(q => q.type === 'manif'); G.sel = [m]; Sim.step(G); o.s1 = st();
+Groups.split(G, m); for (let i = 0; i < 5; i++) Sim.step(G); o.s2 = st();
+const S = G.sectors.filter(s => !s.owner && !s.locked).sort((a, b) => dist(a.cx * 16, a.cy * 16, m.x, m.y) - dist(b.cx * 16, b.cy * 16, m.x, m.y))[0]; const h = Sectors.heartPx(S);
+groupsOf(G, 'rev').forEach(q => Orders.issue(G, [q], { t: 'move', x: h[0], y: h[1] }, false)); for (let i = 0; i < 30 * 120 && st() < 3; i++) Sim.step(G); o.s3 = [st(), Math.round(G.t)];
+Arrive.convoke(G, h[0], h[1]); Sim.step(G); o.s4 = st();
+const ms = groupsOf(G, 'rev').filter(q => q.type === 'manif'); ms.forEach(q => q.asmCD = 0); for (let k = 0; k < 6 && st() < 5; k++) { ms.forEach(q => q.asmCD = 0); Asamblea.propose(G, ms, 'marcha', h[0] + 30, h[1]); Sim.step(G); } o.s5 = st();
+for (let i = 0; i < 30; i++) Sim.step(G); o.pol = groupsOf(G, 'pol').length; Act.sit(G, groupsOf(G, 'rev').filter(q => q.type === 'manif'), true); Sim.step(G); o.s6 = st();
+for (let i = 0; i < 30 * 600 && !G.over; i++) Sim.step(G); o.s7 = [st(), Math.round(G.t), G.press && Math.round(G.press.pres), G.over && G.over.why];
+UI.update(0.1); o.box = document.getElementById('tutBox').innerText.slice(0, 80);
+return o;
