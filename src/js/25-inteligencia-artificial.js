@@ -164,7 +164,8 @@ const AI = {
     const C = g.deleg && g.deleg.cur; if (C && C.k === 'nocarga') return true;
     const press = Npc.near(g, 'prensa', tgt.x, tgt.y, NPCS.pressR); if (press && (C && C.k === 'imagen' || tgt.sit)) return true;
     const ch = g.chars, n = ch && ch.nid != null && (g.npcs || []).find(q => q.id === ch.nid); if (n && dist2(n.x, n.y, tgt.x, tgt.y) < 40 * 40) return true;
-    if (tgt.sit && !(Protocol.legal && Protocol.legal(g))) return true;
+    if (tgt.sit) return true; // contra una sentada no se carga: se rodea y se espera
+    if (tgt.stance === 'pasiva' && !(Protocol.legal && Protocol.legal(g))) return true;
     return false; },
   // contener: ponerse a distancia, mirando al grupo, sin golpear
   contain(g, gr, tgt, tk) { const a = Math.atan2(gr.y - tgt.y, gr.x - tgt.x), nf = Nav.nearestFree(g, Math.floor((tgt.x + Math.cos(a) * 75) / TILE), Math.floor((tgt.y + Math.sin(a) * 75) / TILE), 4);
