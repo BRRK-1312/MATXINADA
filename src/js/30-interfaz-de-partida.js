@@ -31,6 +31,7 @@ const UI = {
     $('hsMenu').onclick = () => { $('hsCover').hidden = true; Menus.gameMenu(); };
     $('objPanel').addEventListener('mousedown', e => { const d = e.target.closest('[data-nid]'); if (!d || !G) return; const n = G.notes.find(x => x.id === +d.dataset.nid); if (n && n.x != null) Alerts.go(G, n); });
     $('notes').addEventListener('mousedown', e => { const d = e.target.closest('[data-nid]'); if (!d || !G) return; const n = G.notes.find(x => x.id === +d.dataset.nid); if (n && n.x != null) Alerts.go(G, n); });
+    $('dilBox').addEventListener('click', e => { const b = e.target.closest('[data-dil]'); if (!b || !G || !G.dil) return; const c = G.dil.cur[G.cfg.faction]; if (c) { Dil.choose(G, G.cfg.faction, c.id, +b.dataset.dil); Sfx.play('ack'); } });
     $('tipBox').addEventListener('click', e => { const b = e.target.closest('[data-tip]'); if (!b || !G) return; if (b.dataset.tip === 'off') { Settings.v.tips = false; Settings.save(); G.tipQ = []; } else if (G.tipQ) G.tipQ.shift(); });
     const pb = $('portraits');
     const cc = $('cmdCard');
@@ -367,7 +368,7 @@ const UI = {
     UI.cursor(overCv);
     UI.tooltip();
     UI.notes();
-    UI.tipBox();
+    UI.tipBox(); Dil.box();
     $('pauseBanner').hidden = (!G.paused && !(G.hs && G.hs.stage === 'run')) || !!G.over || !!(G.hs && G.hs.stage === 'cover'); $('pauseFrame').hidden = !G.paused || !!G.over || !!G.editor;
     if (G.hs && G.hs.stage === 'cover' && $('hsCover').hidden && $('modal').hidden && !G.over) HotSeat.cover(G);
     const pbt = G.hs ? (G.hs.stage === 'run' ? '▶ SIMULANDO · quedan ' + Math.ceil(G.hs.runT) + ' s · mira lo que pasa' : '✎ TURNO DE ' + FACTIONS[G.cfg.faction].name.toUpperCase() + ' — da tus órdenes y pulsa ESPACIO para terminar el turno') : G.autoPauseWhy ? 'PAUSA: ' + G.autoPauseWhy + ' · ESPACIO reanuda' : 'PAUSA · ESPACIO reanuda'; if ($('pauseBanner').textContent !== pbt) $('pauseBanner').textContent = pbt;
@@ -682,7 +683,7 @@ const UI = {
     const o = g.over; const P = g.hs ? 'rev' : g.cfg.faction; const F = g.fac[P].stats; const E = g.fac[enemyOf(P)].stats;
     const next = g.cfg.mission && o.win ? Campaign.next(g.cfg.mission) : null;
     const head = g.hs || g.seeAll ? `<h2 class="win">GANA ${o.winner === 'rev' ? 'LA REVUELTA' : 'LA POLICÍA'}</h2>` : `<h2 class="${o.win ? 'win' : 'lose'}">${o.win ? 'VICTORIA' : 'DERROTA'}</h2>`;
-    Menus.modal(`${head}<p>${escapeHtml(o.why)}</p><div class="paperbtns"><button id="paperData" type="button">Ver datos de la partida</button><button id="paperDl" type="button">Descargar portada</button></div><div class="paperwrap"><canvas id="paperCv"></canvas></div><div id="endData" hidden>
+    Menus.modal(`${head}<p>${escapeHtml(o.why)}</p>${Epi.html(g)}<div class="paperbtns"><button id="paperData" type="button">Ver datos de la partida</button><button id="paperDl" type="button">Descargar portada</button></div><div class="paperwrap"><canvas id="paperCv"></canvas></div><div id="endData" hidden>
       <table class="stats"><tr><th></th><th>${FACTIONS[P].name}</th><th>${FACTIONS[enemyOf(P)].name}</th></tr>
       <tr><td>Grupos incorporados</td><td>${F.recruited}</td><td>${E.recruited}</td></tr><tr><td>Personajes fuera de combate</td><td>${F.lost}</td><td>${E.lost}</td></tr>
       <tr><td>Grupos rivales dispersados</td><td>${F.dispersed}</td><td>${E.dispersed}</td></tr><tr><td>Estructuras construidas</td><td>${F.built}</td><td>${E.built}</td></tr><tr><td>Elementos destruidos</td><td>${F.destroyed}</td><td>${E.destroyed}</td></tr>

@@ -49,6 +49,9 @@ body.editing #pauseBanner, body.editing #mainObj, body.editing #cmdCard, body.ed
 .obj { margin:3px 0; } .obj.other { color:var(--dim); }
 #tutBox { top:44px; left:226px; width:380px; background:rgba(40,32,20,.95); border:2px solid var(--warn); padding:8px; }
 #tutBox b { color:var(--warn); }
+.epi { border-left:4px solid var(--warn); padding:2px 10px; margin:8px 0; text-align:left; } .epi .ph { color:var(--warn); } .epi p { margin:3px 0; font-size:13px; }
+#dilBox { top:110px; left:50%; transform:translateX(-50%); width:400px; max-width:calc(100vw - 16px); background:var(--paper, #f4f0e0); color:var(--ink, #1a1418); border-top:8px solid var(--warn); padding:8px 12px; box-shadow:5px 5px 0 #000; }
+#dilBox .ph { color:#8a5a00; } #dilBox p { margin:4px 0 8px; } #dilBox button { display:block; width:100%; text-align:left; margin-top:6px; } #dilBox button.def { border-style:dashed; } #dilBox .dim { font-size:12px; margin:2px 0 4px 6px; color:#5a5048; }
 #tooltip { position:fixed; z-index:9; background:rgba(10,8,14,.94); border:1px solid var(--line); padding:4px 8px; pointer-events:none; max-width:380px; font-size:12px; }
 #fps { left:226px; bottom:124px; background:rgba(0,0,0,.7); padding:2px 6px; font-size:11px; color:var(--good); pointer-events:none; }
 /* ---------- menús ---------- */

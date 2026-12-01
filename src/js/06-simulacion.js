@@ -359,10 +359,15 @@ const Sim = {
     if (gr.morale < 12 && ot !== 'fight' && ot !== 'attack') radius = 8;
     for (const c of g.clouds) if (c.fac !== m.fac && dist2(m.x, m.y, c.x, c.y) < c.r * c.r) { radius *= 0.5; break; }
     const pref = ot === 'attack' ? o.gid : null;
-    if (m.target && m.target.m) { const e = m.target.m; if (!e.dead && !e.down && dist(e.x, e.y, m.x, m.y) < radius + 8 && (!pref || e.g.id === pref || g.rng.next() < 0.7)) return; }
+    // a una sentada solo se la carga si se ordena atacar a ese grupo en concreto
+    const aiPol = m.fac === 'pol' && g.fac.pol.ai, desalS = aiPol && g.phase && g.phase.k === 'desal' && !g.phase.result && g.phase.target != null ? g.sectors[g.phase.target] : null;
+    const sitOk = e => { if (m.fac !== 'pol' || !e.g) return true; if (desalS && sectorAtPx(g, e.x, e.y) === desalS) return true; // orden de desalojo: se entra
+      if (e.g.sit) return !aiPol && !!(pref && e.g.id === pref); // a una sentada solo se la carga si quien juega lo ordena expresamente
+      if (e.g.stance === 'pasiva' && aiPol && !Protocol.legal(g)) return false; return true; }; // la IA tampoco golpea a gente pacífica sin el aviso cumplido
+    if (m.target && m.target.m) { const e = m.target.m; if (!e.dead && !e.down && sitOk(e) && dist(e.x, e.y, m.x, m.y) < radius + 8 && (!pref || e.g.id === pref || g.rng.next() < 0.7)) return; }
     let best = null, bd = Infinity;
     Sim.near(g, m.x, m.y, radius, e => {
-      if (e.fac === m.fac || e.dead || e.down) return;
+      if (e.fac === m.fac || e.dead || e.down || !sitOk(e)) return;
       let d = dist2(e.x, e.y, m.x, m.y); if (pref && e.g.id === pref) d *= 0.4;
       // reparto de objetivos: preferir enemigos menos atacados
       if (d < bd) { if (!Nav.los(g, m.x, m.y, e.x, e.y, 'move')) return; bd = d; best = e; }
@@ -392,7 +397,7 @@ const Sim = {
         const kn = 55 * (cat === 0 && FA.knock ? FA.knock : 1) * (eg.sit ? 0.3 : 1); e.anim = 'hit'; e.animT = 0.25; e.kx += (e.x - m.x) / (d || 1) * kn; e.ky += (e.y - m.y) / (d || 1) * kn; Fx.spark(g, e.x, e.y - 3, '#ffd34d', 4);
         const mlost = (ET.maxMembers > 12 ? 0.35 : 0.55) * Form.FLANK_MORALE[cat] * (m.fac === 'pol' ? 0.3 + 0.7 * Protocol.dmg(g) : 1); eg.morale = Math.max(0, eg.morale - mlost); gr.morale = Math.min(100, gr.morale + 0.12); Causes.add(eg, cat ? 'flanco' : 'golpes', -mlost);
         if (m.fac === 'pol' && eg.sit) Opinion.add(g, 0.08, 'cargas contra una sentada', e.x, e.y);
-        if (m.fac === 'pol' && eg.fac === 'rev' && eg.stance === 'pasiva') Opinion.add(g, 0.05, 'cargas contra gente pacífica', e.x, e.y);
+        if (m.fac === 'pol' && eg.fac === 'rev' && eg.stance === 'pasiva') Opinion.add(g, g.esc && Protocol.legal(g) ? 0.015 : 0.05, 'cargas contra gente pacífica', e.x, e.y); // con el aviso cumplido, la ciudad lo entiende algo mejor
         if (g.rng.next() < 0.015) Sim.wallDecal(g, e.x, e.y, 'crack');
       }
       if (m.fac === 'pol') dmg *= Protocol.dmg(g); // protocolo: en fases bajas, empujones sin daño
@@ -611,7 +616,7 @@ const Sim = {
         let foe = false; Sim.near(g, cx, cy, 56, e => { if (e.fac !== gr.fac) { foe = true; return false; } }); if (!foe) { bd = d; best = s; } }
       if (best) { Orders.issue(g, [gr], { t: 'build', sid: best.id, auto: true }, false);
         if (gr.fac === g.cfg.faction && g.t - (g.lastRepairNote || -99) > 30) { g.lastRepairNote = g.t; Sim.note(g, UNIT_TYPES[gr.type].name + ' reparan ' + STRUCT_TYPES[best.type].name.toLowerCase() + ' por su cuenta', 'info', gr.fac, { x: (best.x + best.w / 2) * TILE, y: (best.y + best.h / 2) * TILE }); } } }
-    Opinion.tick(g); Hot.update(g); JEvents.update(g); Arrive.update(g); Shift.update(g); if (g.tick % 90 === 0) Drift.update(g); Info.update(g); Press.update(g); Pulso.update(g); Chars.update(g); Deleg.update(g); City.update(g); Locs.tick(g); Npc.shops(g); Rumor.update(g); Plan.update(g);
+    Opinion.tick(g); Peel.update(g); Hot.update(g); JEvents.update(g); Arrive.update(g); Shift.update(g); if (g.tick % 90 === 0) Drift.update(g); Info.update(g); Press.update(g); Pulso.update(g); Dil.update(g); Chars.update(g); Deleg.update(g); City.update(g); Locs.tick(g); Npc.shops(g); Rumor.update(g); Plan.update(g);
     Phase.update(g); Returns.update(g); Encap.check(g); Weather.update(g); Pickup.update(g); Auto.update(g);
     for (const gr of g.groups) if (!gr.dead && gr.type === 'manif' && gr.combatT <= 0 && g.rng.next() < 0.05) { const m = gr.members[(g.rng.next() * gr.members.length) | 0]; if (m && !m.down) Traces.add(g, 'flyer', m.x, m.y); }
     for (const f of ['rev', 'pol']) if (g.fac[f].droneCD > 0) g.fac[f].droneCD -= 1;

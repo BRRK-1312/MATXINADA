@@ -12,7 +12,7 @@ const Npc = {
     for (let i = 0; i < 3; i++) { const h = g.rng.pick(hearts); g.npcs.push({ id: newId(g), k: i < 2 ? 'prensa' : 'obs', x: h[0] + g.rng.range(-10, 10), y: h[1] + g.rng.range(-10, 10), tx: null, ty: null, dir: 2, phase: 0, var: g.rng.int(0, 7), heal: null }); } },
   near(g, k, x, y, r) { if (!g.npcs) return false; for (const n of g.npcs) if (n.k === k && dist2(n.x, n.y, x, y) < r * r) return true; return false; },
   // multiplicador de la opinión según quién lo vea
-  opMult(g, v, why, x, y) { if (x == null) return 1; return (Npc.near(g, 'prensa', x, y, NPCS.pressR) ? 2 : 1) * (v > 0 && Npc.near(g, 'obs', x, y, NPCS.pressR) ? 1.5 : 1); },
+  opMult(g, v, why, x, y) { if (x == null) return 1; return (Npc.near(g, 'prensa', x, y, NPCS.pressR) ? 2 : 1) * (v > 0 && Npc.near(g, 'obs', x, y, NPCS.pressR) ? 1.5 : 1) * (Balc.near(g, x, y) ? 1.4 : 1); },
   mediation(g) { if (!g.npcs) return false; for (const n of g.npcs) if (n.k === 'obs') for (const gr of g.groups) if (!gr.dead && gr.fac === 'pol' && dist2(gr.x, gr.y, n.x, n.y) < NPCS.pressR * NPCS.pressR) return true; return false; },
   pick(g, n) { // objetivo de cada actor
     let tg = null, bd = Infinity;

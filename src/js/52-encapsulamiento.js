@@ -28,7 +28,7 @@ const Encap = {
       if (!gr.trapped && gr.trapN >= 3 && gr.combatT <= 0) Encap.set(g, gr, true); else if (gr.trapped && gr.freeN >= 2) Encap.set(g, gr, false);
     }
   },
-  set(g, gr, on) { if (on === !!gr.trapped) return; gr.trapped = on; if (on && gr.fac === 'rev' && g.t - (gr.trapOpT ?? -99) >= 25) { gr.trapOpT = g.t; Opinion.add(g, 2, 'encapsulamientos', gr.x, gr.y); } /* entrar y salir del mismo cerco no es noticia nueva */ if (on && g.t - (gr.trapNoteT || -99) < 25) return; if (on) gr.trapNoteT = g.t; const P = g.cfg.faction, S = sectorAtPx(g, gr.x, gr.y), where = S ? ' en ' + S.name : '', T = UNIT_TYPES[gr.type];
+  set(g, gr, on) { if (on === !!gr.trapped) return; gr.trapped = on; if (on && gr.fac === 'rev' && g.t - (gr.trapOpT ?? -99) >= 45) { gr.trapOpT = g.t; Opinion.add(g, 1.5, 'encapsulamientos', gr.x, gr.y); } /* entrar y salir del mismo cerco no es noticia nueva */ if (on && g.t - (gr.trapNoteT || -99) < 25) return; if (on) gr.trapNoteT = g.t; const P = g.cfg.faction, S = sectorAtPx(g, gr.x, gr.y), where = S ? ' en ' + S.name : '', T = UNIT_TYPES[gr.type];
     if (!on) { if (gr.fac === P) Sim.note(g, T.name + ': se abre una salida', 'good', P); return; }
     Timeline.ev(g, 'encap', T.name + (gr.fac === 'rev' ? ' de la revuelta' : ' de la policía') + ' encapsulados' + where, enemyOf(gr.fac), gr.x, gr.y);
     if (gr.fac === P) { Tips.show(g, 'encap'); Sim.note(g, 'Encapsulados: ' + T.name + where + '. Abre una salida o perderán la moral', 'bad', P, { x: gr.x, y: gr.y, pause: true }); }
