@@ -58,9 +58,11 @@ const Menus = {
     const P = s.fac, E = enemyOf(P);
     const el = Menus.show(Menus.header('Campaña de ciudad') + `<p>Juegas con <b style="color:${FACTIONS[P].color}">${FACTIONS[P].name}</b> · día ${Math.min(s.day, CC.days)} de ${CC.days} · barrios: tuyos ${CityCamp.count(s, P)}, del rival ${CityCamp.count(s, E)} (gana quien llegue a ${CC.win}) · opinión ${s.op} · material guardado ${s.mat} · veteranos ${s.vets}</p>
       ${s.done ? `<p class="${s.done === 'win' ? 'good' : 'neg'}"><b>${s.done === 'win' ? '¡Campaña ganada: la ciudad es tuya!' : 'Campaña perdida.'}</b></p>` : '<p class="dim">Elige un barrio resaltado (vecino de uno tuyo) para jugar el día.</p>'}
+      ${Epi.camp(s)}${s.chars ? '<p class="dim">' + escapeHtml(CCDec.traitText(s)) + '</p>' : ''}${!s.done ? CCDec.html(s) : ''}${!s.done && s.pending && s.pending.length ? '<p class="warn">Decide antes de elegir barrio.</p>' : ''}
       ${CityCamp.map(s)}<h3>Diario</h3><div class="tlev" style="max-height:160px">${s.log.slice().reverse().map(l => `<div class="n">${escapeHtml(l)}</div>`).join('') || '<div class="dim">Aún no ha pasado nada.</div>'}</div>
       <div class="row"><button id="ccNew">Abandonar y empezar otra campaña</button></div>`);
     Menus.wire(el); el.querySelectorAll('[data-cc]').forEach(b => b.onclick = () => CityCamp.start(+b.dataset.cc));
+    el.querySelectorAll('[data-ccd]').forEach(b => b.onclick = () => { CCDec.choose(b.dataset.ccd, +b.dataset.cco); Menus.cityCamp(); });
     $('ccNew').onclick = () => { Store.del('cityCamp'); Menus.cityCamp(); }; },
   modes() { const rp = Store.get('lastReplay', null), best = Store.get('survBest', 0);
     const el = Menus.show(Menus.header('Más modos') + `<div class="mis"><b>Supervivencia · la acampada sin fin</b><span>Defiende una plaza día tras noche; cada noche llega más policía. Récord: ${best} noches.</span><div class="row"><button id="mSurv">Jugar</button></div></div>

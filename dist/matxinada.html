@@ -56,6 +56,9 @@ body.editing #pauseBanner, body.editing #mainObj, body.editing #cmdCard, body.ed
 .obj { margin:3px 0; } .obj.other { color:var(--dim); }
 #tutBox { top:44px; left:226px; width:380px; background:rgba(40,32,20,.95); border:2px solid var(--warn); padding:8px; }
 #tutBox b { color:var(--warn); }
+.epi { border-left:4px solid var(--warn); padding:2px 10px; margin:8px 0; text-align:left; } .epi .ph { color:var(--warn); } .epi p { margin:3px 0; font-size:13px; }
+#dilBox { top:110px; left:50%; transform:translateX(-50%); width:400px; max-width:calc(100vw - 16px); background:var(--paper, #f4f0e0); color:var(--ink, #1a1418); border-top:8px solid var(--warn); padding:8px 12px; box-shadow:5px 5px 0 #000; }
+#dilBox .ph { color:#8a5a00; } #dilBox p { margin:4px 0 8px; } #dilBox button { display:block; width:100%; text-align:left; margin-top:6px; } #dilBox button.def { border-style:dashed; } #dilBox .dim { font-size:12px; margin:2px 0 4px 6px; color:#5a5048; }
 #tooltip { position:fixed; z-index:9; background:rgba(10,8,14,.94); border:1px solid var(--line); padding:4px 8px; pointer-events:none; max-width:380px; font-size:12px; }
 #fps { left:226px; bottom:124px; background:rgba(0,0,0,.7); padding:2px 6px; font-size:11px; color:var(--good); pointer-events:none; }
 /* ---------- menús ---------- */
@@ -295,6 +298,7 @@ body.editing #bottomPanel { left:auto; background:none; border:0; box-shadow:non
   <div id="objPanel" hidden></div>
   <div id="tutBox" hidden></div>
   <div id="tipBox" hidden></div>
+  <div id="dilBox" hidden></div>
   <div id="mainObj" hidden title="Objetivo principal · clic para ver todos (O)"></div>
   <div id="portraits"></div>
   <div id="fps" hidden></div>
@@ -1271,7 +1275,7 @@ function createGame(cfg, vm) {
   g.opinion = Cx.on(g, 'opinion') ? OPINION.start : null; g.detained = 0; Hot.init(g); City.init(g); Protocol.init(g);
   setup(g);
   Locs.setup(g); Sim.recalcCaps(g);
-  Npc.init(g); Rumor.init(g); Arrive.init(g); Press.init(g); Dem.init(g); Chars.init(g); Deleg.init(g); Pulso.init(g);
+  Npc.init(g); Rumor.init(g); Arrive.init(g); Press.init(g); Dem.init(g); Chars.init(g); Deleg.init(g); Pulso.init(g); Dil.init(g); Balc.init(g);
   if (g.deleg && g.objectives && !cfg.mission) g.objectives.push({ fac: 'pol', text: gg => gg.deleg.cur ? 'Delegación del Gobierno: ' + Deleg.text(gg) : 'Delegación del Gobierno: directrices cumplidas ' + gg.deleg.ok + ' · desautorizaciones ' + gg.deleg.ko });
   if (g.arr && g.objectives && !g.cfg.spect) g.objectives.unshift({ fac: 'all', text: gg => Info.text(gg) });
   if (g.objectives && cfg.mode !== 'demo' && g.opinion != null) g.objectives.push({ fac: 'all', text: gg => 'Opinión pública: ' + Math.round(gg.opinion) + ' (' + Opinion.label(gg) + ')' });
@@ -2154,7 +2158,7 @@ const Sim = {
         let foe = false; Sim.near(g, cx, cy, 56, e => { if (e.fac !== gr.fac) { foe = true; return false; } }); if (!foe) { bd = d; best = s; } }
       if (best) { Orders.issue(g, [gr], { t: 'build', sid: best.id, auto: true }, false);
         if (gr.fac === g.cfg.faction && g.t - (g.lastRepairNote || -99) > 30) { g.lastRepairNote = g.t; Sim.note(g, UNIT_TYPES[gr.type].name + ' reparan ' + STRUCT_TYPES[best.type].name.toLowerCase() + ' por su cuenta', 'info', gr.fac, { x: (best.x + best.w / 2) * TILE, y: (best.y + best.h / 2) * TILE }); } } }
-    Opinion.tick(g); Hot.update(g); JEvents.update(g); Arrive.update(g); Shift.update(g); if (g.tick % 90 === 0) Drift.update(g); Info.update(g); Press.update(g); Pulso.update(g); Chars.update(g); Deleg.update(g); City.update(g); Locs.tick(g); Npc.shops(g); Rumor.update(g); Plan.update(g);
+    Opinion.tick(g); Hot.update(g); JEvents.update(g); Arrive.update(g); Shift.update(g); if (g.tick % 90 === 0) Drift.update(g); Info.update(g); Press.update(g); Pulso.update(g); Dil.update(g); Chars.update(g); Deleg.update(g); City.update(g); Locs.tick(g); Npc.shops(g); Rumor.update(g); Plan.update(g);
     Phase.update(g); Returns.update(g); Encap.check(g); Weather.update(g); Pickup.update(g); Auto.update(g);
     for (const gr of g.groups) if (!gr.dead && gr.type === 'manif' && gr.combatT <= 0 && g.rng.next() < 0.05) { const m = gr.members[(g.rng.next() * gr.members.length) | 0]; if (m && !m.down) Traces.add(g, 'flyer', m.x, m.y); }
     for (const f of ['rev', 'pol']) if (g.fac[f].droneCD > 0) g.fac[f].droneCD -= 1;
@@ -2970,7 +2974,7 @@ const Npc = {
     for (let i = 0; i < 3; i++) { const h = g.rng.pick(hearts); g.npcs.push({ id: newId(g), k: i < 2 ? 'prensa' : 'obs', x: h[0] + g.rng.range(-10, 10), y: h[1] + g.rng.range(-10, 10), tx: null, ty: null, dir: 2, phase: 0, var: g.rng.int(0, 7), heal: null }); } },
   near(g, k, x, y, r) { if (!g.npcs) return false; for (const n of g.npcs) if (n.k === k && dist2(n.x, n.y, x, y) < r * r) return true; return false; },
   // multiplicador de la opinión según quién lo vea
-  opMult(g, v, why, x, y) { if (x == null) return 1; return (Npc.near(g, 'prensa', x, y, NPCS.pressR) ? 2 : 1) * (v > 0 && Npc.near(g, 'obs', x, y, NPCS.pressR) ? 1.5 : 1); },
+  opMult(g, v, why, x, y) { if (x == null) return 1; return (Npc.near(g, 'prensa', x, y, NPCS.pressR) ? 2 : 1) * (v > 0 && Npc.near(g, 'obs', x, y, NPCS.pressR) ? 1.5 : 1) * (Balc.near(g, x, y) ? 1.4 : 1); },
   mediation(g) { if (!g.npcs) return false; for (const n of g.npcs) if (n.k === 'obs') for (const gr of g.groups) if (!gr.dead && gr.fac === 'pol' && dist2(gr.x, gr.y, n.x, n.y) < NPCS.pressR * NPCS.pressR) return true; return false; },
   pick(g, n) { // objetivo de cada actor
     let tg = null, bd = Infinity;
@@ -4842,7 +4846,7 @@ const R = {
     Photo.grab(g, ox, oy, vw, vh); // foto de prensa: antes de marcadores e interfaz
     // marcadores de sector
     for (const s of g.sectors) R.drawSectorMarker(b, g, s, inView);
-    Locs.draw(b, g, inView); Hot.draw(b, g, inView); Arrive.draw(b, g, inView); Dem.draw(b, g, inView); if (g.rumor && !g.demo) Rumor.draw(b, g, inView); if (g.h && g.h.route) R.drawRoute(b, g);
+    Locs.draw(b, g, inView); Hot.draw(b, g, inView); Arrive.draw(b, g, inView); Dem.draw(b, g, inView); Balc.draw(b, g, inView); if (g.rumor && !g.demo) Rumor.draw(b, g, inView); if (g.h && g.h.route) R.drawRoute(b, g);
     // niebla: celdas no visibles
     if (Settings.v.fog && !g.demo && !g.editor && !g.seeAll) {
       const v = g.fac[P].vis; const cs = VIS_CELL * TILE; b.fillStyle = 'rgba(8,6,16,0.32)';
@@ -5249,6 +5253,7 @@ const UI = {
     $('hsMenu').onclick = () => { $('hsCover').hidden = true; Menus.gameMenu(); };
     $('objPanel').addEventListener('mousedown', e => { const d = e.target.closest('[data-nid]'); if (!d || !G) return; const n = G.notes.find(x => x.id === +d.dataset.nid); if (n && n.x != null) Alerts.go(G, n); });
     $('notes').addEventListener('mousedown', e => { const d = e.target.closest('[data-nid]'); if (!d || !G) return; const n = G.notes.find(x => x.id === +d.dataset.nid); if (n && n.x != null) Alerts.go(G, n); });
+    $('dilBox').addEventListener('click', e => { const b = e.target.closest('[data-dil]'); if (!b || !G || !G.dil) return; const c = G.dil.cur[G.cfg.faction]; if (c) { Dil.choose(G, G.cfg.faction, c.id, +b.dataset.dil); Sfx.play('ack'); } });
     $('tipBox').addEventListener('click', e => { const b = e.target.closest('[data-tip]'); if (!b || !G) return; if (b.dataset.tip === 'off') { Settings.v.tips = false; Settings.save(); G.tipQ = []; } else if (G.tipQ) G.tipQ.shift(); });
     const pb = $('portraits');
     const cc = $('cmdCard');
@@ -5585,7 +5590,7 @@ const UI = {
     UI.cursor(overCv);
     UI.tooltip();
     UI.notes();
-    UI.tipBox();
+    UI.tipBox(); Dil.box();
     $('pauseBanner').hidden = (!G.paused && !(G.hs && G.hs.stage === 'run')) || !!G.over || !!(G.hs && G.hs.stage === 'cover'); $('pauseFrame').hidden = !G.paused || !!G.over || !!G.editor;
     if (G.hs && G.hs.stage === 'cover' && $('hsCover').hidden && $('modal').hidden && !G.over) HotSeat.cover(G);
     const pbt = G.hs ? (G.hs.stage === 'run' ? '▶ SIMULANDO · quedan ' + Math.ceil(G.hs.runT) + ' s · mira lo que pasa' : '✎ TURNO DE ' + FACTIONS[G.cfg.faction].name.toUpperCase() + ' — da tus órdenes y pulsa ESPACIO para terminar el turno') : G.autoPauseWhy ? 'PAUSA: ' + G.autoPauseWhy + ' · ESPACIO reanuda' : 'PAUSA · ESPACIO reanuda'; if ($('pauseBanner').textContent !== pbt) $('pauseBanner').textContent = pbt;
@@ -5900,7 +5905,7 @@ const UI = {
     const o = g.over; const P = g.hs ? 'rev' : g.cfg.faction; const F = g.fac[P].stats; const E = g.fac[enemyOf(P)].stats;
     const next = g.cfg.mission && o.win ? Campaign.next(g.cfg.mission) : null;
     const head = g.hs || g.seeAll ? `<h2 class="win">GANA ${o.winner === 'rev' ? 'LA REVUELTA' : 'LA POLICÍA'}</h2>` : `<h2 class="${o.win ? 'win' : 'lose'}">${o.win ? 'VICTORIA' : 'DERROTA'}</h2>`;
-    Menus.modal(`${head}<p>${escapeHtml(o.why)}</p><div class="paperbtns"><button id="paperData" type="button">Ver datos de la partida</button><button id="paperDl" type="button">Descargar portada</button></div><div class="paperwrap"><canvas id="paperCv"></canvas></div><div id="endData" hidden>
+    Menus.modal(`${head}<p>${escapeHtml(o.why)}</p>${Epi.html(g)}<div class="paperbtns"><button id="paperData" type="button">Ver datos de la partida</button><button id="paperDl" type="button">Descargar portada</button></div><div class="paperwrap"><canvas id="paperCv"></canvas></div><div id="endData" hidden>
       <table class="stats"><tr><th></th><th>${FACTIONS[P].name}</th><th>${FACTIONS[enemyOf(P)].name}</th></tr>
       <tr><td>Grupos incorporados</td><td>${F.recruited}</td><td>${E.recruited}</td></tr><tr><td>Personajes fuera de combate</td><td>${F.lost}</td><td>${E.lost}</td></tr>
       <tr><td>Grupos rivales dispersados</td><td>${F.dispersed}</td><td>${E.dispersed}</td></tr><tr><td>Estructuras construidas</td><td>${F.built}</td><td>${E.built}</td></tr><tr><td>Elementos destruidos</td><td>${F.destroyed}</td><td>${E.destroyed}</td></tr>
@@ -6085,7 +6090,7 @@ const Saves = {
         props: g.props.map(p => [p.id, Math.round(p.hp), p.state, p.dis || 0, p.x, p.y, p.loot == null ? -1 : p.loot, p.looted || 0]),
         debris: g.debris, decals: g.decals, fires: g.fires, clouds: g.clouds,
         tutorial: g.tutorial ? { step: g.tutorial.step, flags: g.tutorial.flags, done: g.tutorial.done, t9: g.tutorial.t9 || 0, entered: !!g.tutorial.entered } : null,
-        phase: g.phase || null, press: g.press || null, chars: g.chars || null, deleg: g.deleg || null, pulso: g.pulso || null, clockStart: g.clockStart, h: g.h || null, rumor: g.rumor || null, npcs: (g.npcs || []).map(n => ({ id: n.id, k: n.k, x: n.x, y: n.y, dir: n.dir, var: n.var })), medicSaved: g.medicSaved || 0, jLast: g.jLast == null ? null : g.jLast, esc: g.esc || null, city: g.city || null, opinion: g.opinion, detained: g.detained || 0, hot2: g.hot2 || null, hotWins: g.hotWins || null, opLog: g.opLog || null, returns: g.returns || [], drone: g.drone || null, night: g.night || 0, tl: g.tl || null, hs: g.hs || null, weather: g.weather || null, drops: g.drops || [], ground: g.ground || [],
+        phase: g.phase || null, press: g.press || null, chars: g.chars || null, deleg: g.deleg || null, pulso: g.pulso || null, dil: g.dil || null, balc: g.balc || null, clockStart: g.clockStart, h: g.h || null, rumor: g.rumor || null, npcs: (g.npcs || []).map(n => ({ id: n.id, k: n.k, x: n.x, y: n.y, dir: n.dir, var: n.var })), medicSaved: g.medicSaved || 0, jLast: g.jLast == null ? null : g.jLast, esc: g.esc || null, city: g.city || null, opinion: g.opinion, detained: g.detained || 0, hot2: g.hot2 || null, hotWins: g.hotWins || null, opLog: g.opLog || null, returns: g.returns || [], drone: g.drone || null, night: g.night || 0, tl: g.tl || null, hs: g.hs || null, weather: g.weather || null, drops: g.drops || [], ground: g.ground || [],
         locs: (g.locs || []).map(L => ({ kind: L.kind, st: L.st, want: L.want || null, prog: L.prog, ev: L.ev || 0, pk: L.pk || 0, re: L.re || 0, task: L.task || null, press: L.press || 0, strike: !!L.strike, lockT: L.lockT || 0, writT: L.writT || 0, writNote: !!L.writNote })), strikeT: g.strikeT || 0, arr: g.arr || null, hurt: g.hurt || null, jev: g.jev || null, blackoutT: g.blackoutT || 0, matchT: g.matchT || 0,
       }
     };
@@ -6130,7 +6135,7 @@ const Saves = {
     g.debris = s.debris || []; g.decals = s.decals || []; g.fires = s.fires || []; g.clouds = s.clouds || [];
     if (s.tutorial && g.tutorial) Object.assign(g.tutorial, s.tutorial);
     if (s.h) g.h = s.h; if (s.clockStart != null) g.clockStart = s.clockStart;
-    if (s.rumor !== undefined) g.rumor = s.rumor; if (s.press !== undefined) g.press = s.press; if (s.chars !== undefined) g.chars = s.chars; if (s.deleg !== undefined) g.deleg = s.deleg; if (s.pulso !== undefined) g.pulso = s.pulso;
+    if (s.rumor !== undefined) g.rumor = s.rumor; if (s.press !== undefined) g.press = s.press; if (s.chars !== undefined) g.chars = s.chars; if (s.deleg !== undefined) g.deleg = s.deleg; if (s.pulso !== undefined) g.pulso = s.pulso; if (s.dil !== undefined) g.dil = s.dil; if (s.balc !== undefined) g.balc = s.balc;
     if (s.city) g.city = s.city; if (s.esc) g.esc = s.esc; if (s.npcs) g.npcs = s.npcs.filter(n => NPC_T[n.k]).map(n => Object.assign({ tx: null, ty: null, phase: 0 }, n)); g.medicSaved = s.medicSaved || 0; if (s.jLast != null) g.jLast = s.jLast;
     if (s.opinion != null) g.opinion = s.opinion; g.detained = s.detained || 0; if (s.hot2) g.hot2 = s.hot2; if (s.hotWins) g.hotWins = s.hotWins; g.opLog = s.opLog || {};
     if (s.phase) g.phase = s.phase; if (s.weather) g.weather = s.weather; g.drops = s.drops || []; g.ground = s.ground || []; g.returns = s.returns || []; g.drone = s.drone || null; g.night = s.night || 0; if (s.tl) g.tl = s.tl;
@@ -6217,11 +6222,12 @@ const CityCamp = {
   create(fac, diff) { const s = { fac, diff, day: 1, op: 50, mat: 0, vets: 0, seed: (Math.random() * 1e9) | 0, own: CC_BARRIOS.map(() => null), log: [], done: null }; s.own[0] = 'rev'; s.own[1] = 'pol'; CityCamp.save(s); return s; },
   count(s, f) { return s.own.filter(o => o === f).length; },
   canAttack(s, i) { const f = s.fac; return s.own[i] !== f && CC_BARRIOS[i].nb.some(j => s.own[j] === f); },
-  start(i) { const s = CityCamp.get(); if (!s || s.done || !CityCamp.canAttack(s, i)) return;
+  start(i) { const s = CityCamp.get(); if (!s || s.done || !CityCamp.canAttack(s, i) || (s.pending && s.pending.length)) return;
     Game.start({ mode: 'free', faction: s.fac, diff: s.diff, startRes: 'medio', unitLimit: 1200, victory: 'presion', presLimit: 720, barrios: 'todos', seed: (s.seed + i * 7919 + s.day * 104729) >>> 0, mapId: MapLib.selected(), timeLimit: 720, revSide: (i + s.day) % 4, cplx: 'completo',
-      cityCamp: { chars: s.chars || null, b: i, day: s.day, op: s.op, mat: s.mat, vets: s.vets, det: s.det || 0, polHurt: !!(s.lastHurt && s.lastHurt.pol > 15) } }); },
+      cityCamp: { chars: s.chars || null, mods: s.mods || null, b: i, day: s.day, op: s.op, mat: s.mat, vets: s.vets, det: s.det || 0, polHurt: !!(s.lastHurt && s.lastHurt.pol > 15) } }); },
   apply(g) { const C = g.cfg.cityCamp; if (!C) return; if (g.opinion != null) g.opinion = clamp(C.op, 0, 100); const P = g.cfg.faction, E = enemyOf(P);
     g.fac[P].res.m += C.mat; const k = (1 + 0.1 * (C.day - 1)) * (C.polHurt && E === 'pol' ? 0.9 : 1);
+    CCDec.apply(g, C); if (Chars.tr(g, 'comi', 'condecorado')) g.fac.pol.res.a += 40;
     if (C.det && P === 'rev') { const cost = Math.min(30, C.det); /* la abogada rebaja los gastos */ g.fac.rev.res.a = Math.max(0, g.fac.rev.res.a - cost); Sim.note(g, 'Gastos legales por ' + C.det + ' detenidos de días anteriores: −' + cost + ' apoyo', 'warn', 'rev'); }
     if (C.det && g.opinion != null) g.opinion = clamp(g.opinion + Math.min(5, C.det * 0.15), 0, 100); // solidaridad con los detenidos g.fac[E].res.a = Math.round(g.fac[E].res.a * k); g.fac[E].res.m = Math.round(g.fac[E].res.m * k);
     const vets = groupsOf(g, P).filter(q => !UNIT_TYPES[q.type].builder).slice(0, C.vets); for (const q of vets) { q.vet = true; q.morale = 100; }
@@ -6231,12 +6237,13 @@ const CityCamp = {
     s.op = g.opinion == null ? s.op : Math.round(50 + (g.opinion - 50) * 0.7); s.mat = Math.min(50, Math.floor(g.fac[P].res.m * 0.5)); s.vets = Math.min(2, groupsOf(g, P).filter(q => q.morale >= 50 && !UNIT_TYPES[q.type].builder).length);
     const against = P === 'rev' ? s.op < OPINION.lo : s.op > OPINION.hi; // la ciudad se vuelve en tu contra: el rival avanza además por su cuenta
     if (against) { const fr = CC_BARRIOS.map((b, i) => i).filter(i => s.own[i] === P && CC_BARRIOS[i].nb.some(j => s.own[j] === E) && CityCamp.count(s, P) > 1); if (fr.length) { const i = fr[(s.day * 31) % fr.length]; s.own[i] = E; msg.push('la opinión está en tu contra y pierdes ' + CC_BARRIOS[i].name); } }
-    const H = g.hurt || { rev: 0, pol: 0 }; s.det = (s.det || 0) + (g.detained || 0); s.lastHurt = H; const ch = Chars.carry(g); if (ch) { s.chars = ch; if (ch.portDet) msg.push('la portavoz sigue detenida'); }
+    const H = g.hurt || { rev: 0, pol: 0 }; s.det = (s.det || 0) + (g.detained || 0); s.lastHurt = H; const ch = Chars.carry(g); if (ch) { ch.freed = (s.chars && s.chars.freed) || 0; CCDec.traits(g, ch); s.chars = ch; if (ch.portDet) msg.push('la portavoz sigue detenida'); }
+    s.mods = null;
     if (H[P] > 30 && s.vets > 0) { s.vets--; msg.push(H[P] + ' heridos propios: un grupo veterano no puede volver'); }
     if (H.pol > 15) msg.push(H.pol + ' agentes heridos: la policía llega mañana algo más débil');
     if (g.detained) msg.push(g.detained + ' detenidos pasan a disposición judicial');
     try { msg.push('titular: «' + Paper.content(g).head + '»'); } catch (e) { }
-    s.log.push('Día ' + s.day + ': ' + msg.join('; ')); s.day++;
+    s.log.push('Día ' + s.day + ': ' + msg.join('; ')); s.day++; s.lastCards = s.pending0 || []; s.pending = CCDec.pick(s); s.pending0 = s.pending.slice();
     if (CityCamp.count(s, P) >= CC.win) s.done = 'win'; else if (CityCamp.count(s, E) >= CC.win || !CityCamp.count(s, P)) s.done = 'lose'; else if (s.day > CC.days) s.done = CityCamp.count(s, P) > CityCamp.count(s, E) ? 'win' : 'lose';
     g.ccMsg = msg.join('; '); CityCamp.save(s); },
   html(g) { if (!g.cfg.cityCamp || !g.over) return ''; CityCamp.result(g); const s = CityCamp.get(); return '<p><b>Campaña de ciudad · ' + escapeHtml(g.ccMsg || '') + '</b>' + (s && s.done ? ' · ' + (s.done === 'win' ? '¡la ciudad es tuya!' : 'la campaña está perdida') : '') + '</p>'; },
@@ -6246,6 +6253,69 @@ const CityCamp = {
     return '<div class="ccwrap">' + svg + CC_BARRIOS.map((b, i) => { const can = !s.done && CityCamp.canAttack(s, i); return `<button class="ccb${can ? ' can' : ''}" data-cc="${i}" ${can ? '' : 'disabled'} style="left:${b.x}%;top:${b.y}%;border-color:${fc(s.own[i])}"><b style="color:${fc(s.own[i])}">${escapeHtml(b.name)}</b><span>${s.own[i] ? FACTIONS[s.own[i]].name : 'en disputa'}${can ? ' · luchar aquí' : ''}</span></button>`; }).join('') + '</div>'; },
 };
 
+// =====================================================================
+// CAMPAÑA DE CIUDAD: DECISIONES ENTRE DÍAS Y RASGOS DE LOS PERSONAJES
+// =====================================================================
+// Al acabar cada día se plantean dos decisiones; lo que elijas cambia cómo empieza el día siguiente.
+// Efectos posibles (mods): res (apoyo/presupuesto), mat, op (opinión, + a favor de la revuelta), pres / norm (al empezar),
+// arrK (llegada de gente todo el día), units (grupos extra al empezar), morale (moral inicial), detFree (se pagan las fianzas)
+const CC_CARDS = {
+  rev: [
+    { id: 'fianzas', when: s => (s.det || 0) > 0, title: 'Fianzas o material', text: s => 'Hay ' + s.det + ' detenidos de días anteriores y la caja da para una cosa.',
+      opts: [{ l: 'Pagar fianzas', d: 'Los detenidos salen y no hay gastos legales mañana, pero no queda dinero para material.', m: { detFree: 1, mat: -20 } }, { l: 'Comprar material', d: '+30 de material para barricadas mañana; los gastos legales siguen.', m: { mat: 30 } }] },
+    { id: 'reunion', title: 'El Ayuntamiento propone una reunión', text: () => 'El concejal de turno os invita a «hablar con calma» mañana por la mañana.',
+      opts: [{ l: 'Ir a la reunión', d: 'La ciudad lo ve bien (opinión +5), pero parte de la gente piensa que ya está todo hecho y viene menos.', m: { op: 5, arrK: 0.85 } }, { l: 'Plantón', d: 'Empezáis con más presión (+10), pero a algunos les parece una chulería (opinión −3).', m: { pres: 10, op: -3 } }] },
+    { id: 'carteles', title: 'Noche de carteles', text: () => 'Alguien propone pasar la noche pegando carteles por todo el barrio.',
+      opts: [{ l: 'A pegar carteles', d: 'Mañana llega más gente (+20 %), pero se gasta material en cola y papel (−15).', m: { arrK: 1.2, mat: -15 } }, { l: 'A dormir', d: 'La gente descansa: un grupo veterano más mañana.', m: { vets: 1 } }] },
+    { id: 'influencer', title: 'Un influencer quiere grabar', text: () => 'Un tiktoker con muchos seguidores quiere retransmitir la próxima jornada en directo.',
+      opts: [{ l: 'Que grabe', d: 'Más ojos: opinión +4… y más gente que viene a salir en el vídeo (+10 %).', m: { op: 4, arrK: 1.1 } }, { l: 'Mejor no', d: 'Sin circo: +15 de apoyo de la gente de siempre.', m: { res: 15 } }] },
+    { id: 'caja', title: 'Caja de resistencia', text: () => 'Las asociaciones vecinales ofrecen montar una caja de resistencia.',
+      opts: [{ l: 'Aceptar', d: '+40 de apoyo mañana, pero la prensa habla de «subvenciones» (opinión −2).', m: { res: 40, op: -2 } }, { l: 'Rechazar', d: 'Orgullo intacto: moral alta al empezar.', m: { morale: 10 } }] },
+  ],
+  pol: [
+    { id: 'horas', title: 'Horas extra', text: () => 'Jefatura pregunta si se pagan horas extra para mañana.',
+      opts: [{ l: 'Pagarlas', d: 'Una unidad de agentes más al empezar (−30 de presupuesto).', m: { units: 1, res: -30 } }, { l: 'No', d: 'Se ahorra: +20 de presupuesto.', m: { res: 20 } }] },
+    { id: 'rueda', title: 'Rueda de prensa', text: () => 'Los medios piden una rueda de prensa del comisario.',
+      opts: [{ l: 'Dar la cara', d: 'La ciudad agradece las explicaciones (opinión −4, a favor de la policía), pero cuesta 20 de presupuesto en asesores.', m: { op: -4, res: -20 } }, { l: 'Sin comentarios', d: 'Nada cambia… salvo los memes.', m: { op: 1 } }] },
+    { id: 'mano', title: 'El jefe superior pide mano dura', text: () => '«Mañana se acaba esto», dice por teléfono el jefe superior.',
+      opts: [{ l: 'Obedecer', d: '+60 de presupuesto, pero la ciudad se huele lo que viene (opinión +3 para la revuelta).', m: { res: 60, op: 3 } }, { l: 'Prudencia', d: 'La Delegación lo valora: empiezas con más normalidad (+6).', m: { norm: 6 } }] },
+    { id: 'sindicato', title: 'El sindicato pide descanso', text: () => 'El sindicato policial denuncia turnos imposibles.',
+      opts: [{ l: 'Conceder descanso', d: 'Las unidades empiezan con la moral alta (+10).', m: { morale: 10 } }, { l: 'Negarlo', d: '+30 de presupuesto, pero las unidades empiezan desanimadas (−10 de moral).', m: { res: 30, morale: -10 } }] },
+    { id: 'camaras', title: 'Cámaras corporales', text: () => 'Una ONG pide que los agentes lleven cámaras corporales.',
+      opts: [{ l: 'Ponerlas', d: 'Transparencia: opinión −3 (a favor de la policía), −15 de presupuesto.', m: { op: -3, res: -15 } }, { l: 'No', d: 'Ahorro: +10 de presupuesto.', m: { res: 10 } }] },
+  ],
+};
+const CC_TRAITS = { carismatica: 'carismática', premiada: 'premiada', implacable: 'implacable', condecorado: 'condecorado', cuestionado: 'cuestionado' };
+const CCDec = {
+  pick(s) { const L = CC_CARDS[s.fac].filter(c => !c.when || c.when(s)), R = mulberry32((s.seed ^ (s.day * 2654435761)) >>> 0), out = [];
+    const pool = L.filter(c => !(s.lastCards || []).includes(c.id)); const src = pool.length >= 2 ? pool : L;
+    while (out.length < 2 && src.length) out.push(src.splice(Math.floor(R() * src.length), 1)[0].id); return out; },
+  card(s, id) { return CC_CARDS[s.fac].find(c => c.id === id); },
+  html(s) { if (!s.pending || !s.pending.length) return ''; return '<h3>Antes del día ' + s.day + '</h3><div class="cols">' + s.pending.map(id => { const c = CCDec.card(s, id); if (!c) return '';
+      return `<div class="mis"><b>${escapeHtml(c.title)}</b><span>${escapeHtml(c.text(s))}</span>${c.opts.map((o, k) => `<div class="row"><button data-ccd="${id}" data-cco="${k}">${escapeHtml(o.l)}</button><span class="dim">${escapeHtml(o.d)}</span></div>`).join('')}</div>`; }).join('') + '</div>'; },
+  choose(id, k) { const s = CityCamp.get(); if (!s || !s.pending || !s.pending.includes(id)) return; const c = CCDec.card(s, id), o = c && c.opts[k]; if (!o) return;
+    s.mods = s.mods || {}; for (const [key, v] of Object.entries(o.m)) s.mods[key] = key === 'arrK' ? (s.mods[key] || 1) * v : (s.mods[key] || 0) + v;
+    if (o.m.detFree) s.det = 0; if (o.m.vets) s.vets = Math.min(3, (s.vets || 0) + o.m.vets);
+    s.pending = s.pending.filter(x => x !== id); s.log.push('Día ' + s.day + ' · ' + c.title + ': ' + o.l.toLowerCase()); CityCamp.save(s); },
+  // al empezar el día: aplicar lo decidido
+  apply(g, C) { const M = C.mods; if (!M) return; const P = g.cfg.faction, F = g.fac[P], out = [];
+    if (M.res) { F.res.a = Math.max(0, F.res.a + M.res); out.push((M.res > 0 ? '+' : '') + M.res + ' ' + FACTIONS[P].res.a.toLowerCase()); }
+    if (M.mat) { F.res.m = Math.max(0, F.res.m + M.mat); out.push((M.mat > 0 ? '+' : '') + M.mat + ' material'); }
+    if (M.op && g.opinion != null) g.opinion = clamp(g.opinion + M.op, 0, 100);
+    if (g.press) { if (M.pres) g.press.pres = clamp(g.press.pres + M.pres, 0, 100); if (M.norm) g.press.norm = clamp(g.press.norm + M.norm, 0, 100); }
+    if (M.arrK && g.pulso) { g.pulso.arrK = M.arrK; g.pulso.arrUntil = 1e9; }
+    if (M.units) for (let k = 0; k < M.units; k++) spawnGroupAt(g, P, P === 'pol' ? 'agentes' : 'manif', null);
+    if (M.morale) for (const q of groupsOf(g, P)) q.morale = clamp(q.morale + M.morale, 0, 100);
+    Sim.note(g, 'Lo decidido anoche: ' + (out.length ? out.join(', ') : 'ya se nota en la calle'), 'info', P); },
+  // rasgos que se ganan (o se pierden) jugando
+  traits(g, ch) { const C = g.chars; if (!C || !ch) return; const tr = ch.tr = Object.assign({}, C.tr || {}); const P = g.over && g.over.winner;
+    if (C.lostT != null && C.det) tr.port = ''; else if (P === 'rev' && C.lostT == null) tr.port = 'carismatica';
+    if (C.fotoHits > 0) tr.foto = 'premiada';
+    ch.freed = (ch.freed || 0) + (C.freed || 0); if (ch.freed >= 4) tr.abog = 'implacable';
+    const D = g.deleg; if (D) { if (D.ko >= 2) tr.comi = 'cuestionado'; else if (D.ok >= 2) tr.comi = 'condecorado'; } },
+  traitText(s) { const C = s.chars; if (!C) return ''; const tr = C.tr || {}, t = k => tr[k] ? ' (' + CC_TRAITS[tr[k]] + ')' : '';
+    return 'Personajes: portavoz ' + CHAR_NAMES.port[C.pi % CHAR_NAMES.port.length] + t('port') + (C.portDet ? ' · la anterior sigue detenida' : '') + ' · fotógrafa ' + C.foto + t('foto') + ' · abogada ' + C.abog + t('abog') + ' · comisario ' + C.comi + t('comi'); },
+};
 // =====================================================================
 // REPETICIONES EXACTAS — se guardan la configuración y las órdenes del jugador (tick a tick);
 // como la simulación solo usa su propia semilla, al reproducirlas sale la misma partida
@@ -6260,8 +6330,8 @@ const Rec = {
   depth: 0, inSim: 0, fns: {},
   WRAP: [['Orders', 'issue'], ['Orders', 'stop'], ['Build', 'place'], ['Build', 'cancel'], ['Sim', 'recruit'], ['Sim', 'unrecruit'], ['Abil', 'request'], ['Form', 'set'], ['Form', 'setStance'], ['Plan', 'set'],
     ['Dilute', 'go'], ['Dilute', 'back'], ['Groups', 'split'], ['Groups', 'merge'], ['Protocol', 'warn'], ['Protocol', 'raise'], ['Protocol', 'lower'], ['Locs', 'start'], ['Locs', 'cancel'], ['Locs', 'close'],
-    ['Locs', 'strike'], ['Locs', 'writ'], ['Drone', 'launch'], ['Cover', 'holdBehind'], ['Act', 'set'], ['Act', 'rally'], ['Act', 'locTask'], ['Arrive', 'convoke'], ['Act', 'sit'], ['Reinf', 'call'], ['Asamblea', 'propose']],
-  install() { const OBJ = { Orders, Build, Sim, Abil, Form, Plan, Dilute, Groups, Protocol, Locs, Drone, Cover, Act, Arrive, Reinf, Asamblea };
+    ['Locs', 'strike'], ['Locs', 'writ'], ['Drone', 'launch'], ['Cover', 'holdBehind'], ['Act', 'set'], ['Act', 'rally'], ['Act', 'locTask'], ['Arrive', 'convoke'], ['Act', 'sit'], ['Reinf', 'call'], ['Asamblea', 'propose'], ['Dil', 'choose']],
+  install() { const OBJ = { Orders, Build, Sim, Abil, Form, Plan, Dilute, Groups, Protocol, Locs, Drone, Cover, Act, Arrive, Reinf, Asamblea, Dil };
     for (const [o, n] of Rec.WRAP) { const obj = OBJ[o], orig = obj[n], key = o + '.' + n;
       obj[n] = function (...args) { if (G && G.net && Net.st && !Net.applying && Rec.depth === 0 && Rec.inSim === 0 && !G.over) { Net.local(key, args); return Net.fake(key); }
         if (G && G.rec && !G.replay && Rec.depth === 0 && Rec.inSim === 0) G.rec.log.push({ k: G.tick, f: key, a: args.map(x => Rec.ser(G, x)) });
@@ -6482,9 +6552,11 @@ const Menus = {
     const P = s.fac, E = enemyOf(P);
     const el = Menus.show(Menus.header('Campaña de ciudad') + `<p>Juegas con <b style="color:${FACTIONS[P].color}">${FACTIONS[P].name}</b> · día ${Math.min(s.day, CC.days)} de ${CC.days} · barrios: tuyos ${CityCamp.count(s, P)}, del rival ${CityCamp.count(s, E)} (gana quien llegue a ${CC.win}) · opinión ${s.op} · material guardado ${s.mat} · veteranos ${s.vets}</p>
       ${s.done ? `<p class="${s.done === 'win' ? 'good' : 'neg'}"><b>${s.done === 'win' ? '¡Campaña ganada: la ciudad es tuya!' : 'Campaña perdida.'}</b></p>` : '<p class="dim">Elige un barrio resaltado (vecino de uno tuyo) para jugar el día.</p>'}
+      ${Epi.camp(s)}${s.chars ? '<p class="dim">' + escapeHtml(CCDec.traitText(s)) + '</p>' : ''}${!s.done ? CCDec.html(s) : ''}${!s.done && s.pending && s.pending.length ? '<p class="warn">Decide antes de elegir barrio.</p>' : ''}
       ${CityCamp.map(s)}<h3>Diario</h3><div class="tlev" style="max-height:160px">${s.log.slice().reverse().map(l => `<div class="n">${escapeHtml(l)}</div>`).join('') || '<div class="dim">Aún no ha pasado nada.</div>'}</div>
       <div class="row"><button id="ccNew">Abandonar y empezar otra campaña</button></div>`);
     Menus.wire(el); el.querySelectorAll('[data-cc]').forEach(b => b.onclick = () => CityCamp.start(+b.dataset.cc));
+    el.querySelectorAll('[data-ccd]').forEach(b => b.onclick = () => { CCDec.choose(b.dataset.ccd, +b.dataset.cco); Menus.cityCamp(); });
     $('ccNew').onclick = () => { Store.del('cityCamp'); Menus.cityCamp(); }; },
   modes() { const rp = Store.get('lastReplay', null), best = Store.get('survBest', 0);
     const el = Menus.show(Menus.header('Más modos') + `<div class="mis"><b>Supervivencia · la acampada sin fin</b><span>Defiende una plaza día tras noche; cada noche llega más policía. Récord: ${best} noches.</span><div class="row"><button id="mSurv">Jugar</button></div></div>
@@ -6942,6 +7014,35 @@ function privatePatios(md) {
 // Lo que no está en la lista se queda en castellano.
 // =====================================================================
 const EU = {
+  // dilemas
+  'La asamblea decide': 'Batzarrak erabakitzen du', 'Decisión de jefatura': 'Buruzagitzaren erabakia', '{}: jefatura decide «{}»': '{}: buruzagitzak «{}» erabakitzen du', '{}: la asamblea decide «{}»': '{}: batzarrak «{}» erabakitzen du', '{}: jefatura decide «{}» (sin respuesta a tiempo)': '{}: buruzagitzak «{}» erabakitzen du (garaiz erantzun gabe)', '{}: la asamblea decide «{}» (sin respuesta a tiempo)': '{}: batzarrak «{}» erabakitzen du (garaiz erantzun gabe)',
+  'El sindicato exige relevos': 'Sindikatuak txandak eskatzen ditu', 'El sindicato policial denuncia turnos de doce horas y amenaza con filtrarlo a la prensa.': 'Polizia-sindikatuak hamabi orduko txandak salatzen ditu eta prentsara filtratzeko mehatxua egiten du.',
+  'Conceder relevos': 'Txandak eman', 'conceder relevos': 'txandak eman', '−40 de presupuesto; todas las unidades descansan (moral +10, sin cansancio).': '−40 aurrekontu; unitate guztiek atseden hartzen dute (morala +10, nekerik gabe).', 'Aguantar': 'Eutsi', 'aguantar': 'eutsi', 'Moral −10 en todas las unidades y el sindicato lo filtra (opinión +2 para la revuelta).': 'Morala −10 unitate guztietan eta sindikatuak filtratu egiten du (iritzia +2 matxinadarentzat).',
+  'El jefe superior pide mano dura': 'Goi-buruak esku gogorra eskatzen du', '«Esto se acaba hoy», dice el jefe superior. Ofrece presupuesto a cambio de resultados rápidos.': '«Gaur amaitzen da hau», dio goi-buruak. Aurrekontua eskaintzen du emaitza azkarren truke.',
+  'Obedecer': 'Obeditu', 'obedecer': 'obeditu', '+60 de presupuesto y alerta +1, pero la Delegación se lo apunta: la próxima desautorización cuesta el doble.': '+60 aurrekontu eta alerta +1, baina Ordezkaritzak apuntatu egiten du: hurrengo desautorizazioak bikoitza kostatzen du.', 'Prudencia': 'Zuhurtzia', 'prudencia': 'zuhurtzia', 'La Delegación lo valora: normalidad +4.': 'Ordezkaritzak baloratzen du: normaltasuna +4.',
+  'Vídeo viral de un agente': 'Agente baten bideo birala', 'Circula un vídeo de un agente golpeando a un chaval que ya estaba en el suelo.': 'Agente batek lurrean zegoen gazte bat jotzen duen bideo bat zabaltzen ari da.',
+  'Apartar al agente': 'Agentea baztertu', 'apartar al agente': 'agentea baztertu', 'La unidad pierde a tres agentes, pero la ciudad lo valora (opinión −3, a favor de la policía).': 'Unitateak hiru agente galtzen ditu, baina hiriak baloratzen du (iritzia −3, poliziaren alde).', 'Defenderlo': 'Defendatu', 'defenderlo': 'defendatu', 'Las unidades se sienten respaldadas (moral +8), pero la ciudad se indigna (opinión +6 para la revuelta).': 'Unitateak babestuta sentitzen dira (morala +8), baina hiria haserretu egiten da (iritzia +6 matxinadarentzat).',
+  'Encapuchados en la manifestación': 'Kaputxadunak manifestazioan', 'Un grupo de encapuchados quiere romper los escaparates de un banco. La asamblea tiene que decidir.': 'Kaputxadun talde batek banku baten erakusleihoak apurtu nahi ditu. Batzarrak erabaki behar du.',
+  'Dejarles': 'Utzi', 'dejarles': 'utzi', '+25 de material y la gente más dura se viene arriba, pero la ciudad se asusta (opinión −5).': '+25 material eta jende gogorrena goian dago, baina hiria beldurtu egiten da (iritzia −5).', 'Pararles': 'Geldiarazi', 'pararles': 'geldiarazi', 'La protesta se mantiene limpia (opinión +2), aunque hay bronca interna (moral −5).': 'Protesta garbi mantentzen da (iritzia +2), barne-liskarra egon arren (morala −5).',
+  'El Ayuntamiento ofrece una reunión': 'Udalak bilera bat eskaintzen du', '«Si desconvocáis hoy, mañana os recibimos». Es la oferta del alcalde.': '«Gaur desdeitzen baduzue, bihar hartuko zaituztegu». Alkatearen eskaintza da.',
+  'Aceptar y desconvocar': 'Onartu eta desdeitu', 'aceptar y desconvocar': 'onartu eta desdeitu', 'Presión +10 ahora mismo, pero un tercio de la gente se va a casa.': 'Presioa +10 oraintxe, baina jendearen herena etxera doa.', 'Seguir en la calle': 'Kalean jarraitu', 'seguir en la calle': 'kalean jarraitu', 'Nadie se mueve: moral +5 y la oferta sigue en el aire.': 'Inor ez da mugitzen: morala +5 eta eskaintza airean geratzen da.',
+  'Un concejal se ofrece a mediar': 'Zinegotzi bat bitartekari izateko eskaintzen da', 'Un concejal de la oposición se planta entre los dos bandos con un megáfono y propone hablar.': 'Oposizioko zinegotzi bat bi aldeen artean jartzen da megafono batekin eta hitz egitea proposatzen du.',
+  'Sentarse a hablar': 'Hitz egiteko eseri', 'sentarse a hablar': 'hitz egiteko eseri', 'Revuelta: presión +8, pero durante 3 minutos llega menos gente. Policía: normalidad +8, pero la Delegación pide no cargar.': 'Matxinada: presioa +8, baina 3 minutuz jende gutxiago dator. Polizia: normaltasuna +8, baina Ordezkaritzak ez kargatzeko eskatzen du.', 'Ni hablar': 'Ez horixe', 'ni hablar': 'ez horixe', 'Revuelta: moral +5. Policía: +20 de presupuesto.': 'Matxinada: morala +5. Polizia: +20 aurrekontu.',
+  'Acuerdo de mínimos: los dos bandos se sientan con el concejal': 'Gutxieneko akordioa: bi aldeak zinegotziarekin esertzen dira', 'el sindicato lo filtra': 'sindikatuak filtratzen du', 'agente apartado': 'agentea baztertuta', 'vídeo de un agente': 'agente baten bideoa', 'escaparates rotos': 'erakusleiho apurtuak', 'protesta pacífica': 'protesta baketsua',
+  // campaña de ciudad
+  'Antes del día #': '# egunaren aurretik', 'Decide antes de elegir barrio.': 'Erabaki auzoa aukeratu aurretik.', 'Lo decidido anoche: {}': 'Bart erabakitakoa: {}', 'ya se nota en la calle': 'kalean nabaritzen da jada',
+  'Fianzas o material': 'Fidantzak edo materiala', 'Pagar fianzas': 'Fidantzak ordaindu', 'Comprar material': 'Materiala erosi', 'El Ayuntamiento propone una reunión': 'Udalak bilera bat proposatzen du', 'Ir a la reunión': 'Bilerara joan', 'Plantón': 'Plantoia', 'Noche de carteles': 'Kartel-gaua', 'A pegar carteles': 'Kartelak itsastera', 'A dormir': 'Lotara', 'Un influencer quiere grabar': 'Influencer batek grabatu nahi du', 'Que grabe': 'Grabatu dezala', 'Mejor no': 'Hobe ez', 'Caja de resistencia': 'Erresistentzia-kutxa', 'Aceptar': 'Onartu', 'Rechazar': 'Baztertu',
+  'Horas extra': 'Aparteko orduak', 'Pagarlas': 'Ordaindu', 'No': 'Ez', 'Rueda de prensa': 'Prentsaurrekoa', 'Dar la cara': 'Aurpegia eman', 'Sin comentarios': 'Iruzkinik ez', 'El sindicato pide descanso': 'Sindikatuak atsedena eskatzen du', 'Conceder descanso': 'Atsedena eman', 'Negarlo': 'Ukatu', 'Cámaras corporales': 'Gorputz-kamerak', 'Ponerlas': 'Jarri',
+  'carismática': 'karismatikoa', 'premiada': 'saritua', 'implacable': 'gupidagabea', 'condecorado': 'dominaduna', 'cuestionado': 'zalantzan',
+  // epílogos
+  'Qué pasó después': 'Zer gertatu zen gero', 'Epílogo de la campaña': 'Kanpainaren epilogoa',
+  'Las familias de los portales celebraron la noticia con una paella gigante en la plaza.': 'Atarietako familiek berria paella erraldoi batekin ospatu zuten plazan.', 'El ambulatorio sigue abierto. La cola de los lunes, también.': 'Anbulatorioak irekita jarraitzen du. Astelehenetako ilarak ere bai.', 'El plan urbanístico acabó en un cajón del Ayuntamiento, debajo de otros tres planes.': 'Hirigintza-plana Udaleko tiradera batean amaitu zen, beste hiru planen azpian.', 'El gaztetxe organizó un concierto de celebración que acabó a las seis de la mañana.': 'Gaztetxeak ospakizun-kontzertu bat antolatu zuen, goizeko seietan amaitu zena.', 'El billete no subió. El autobús de la línea 3 siguió llegando tarde, eso sí.': 'Txartela ez zen igo. 3 lineako autobusak berandu iristen jarraitu zuen, hori bai.',
+  'La mesa de negociación se reunió cuatro veces. En la quinta ya había galletas.': 'Negoziazio-mahaia lau aldiz bildu zen. Bosgarrenean gailetak zeuden jada.', 'Al día siguiente, la ciudad volvió a su rutina como si nada.': 'Hurrengo egunean, hiria bere errutinara itzuli zen ezer gertatu ez balitz bezala.', 'Los carteles de la convocatoria siguieron en las farolas durante semanas.': 'Deialdiko kartelek asteetan jarraitu zuten farolekin.', 'Las persianas volvieron a subir y los atascos, a su sitio de siempre.': 'Pertsianak berriro igo ziren eta auto-ilarak betiko lekura.', 'El lunes, el barrio amaneció barrido y en silencio.': 'Astelehenean, auzoa garbi eta isilik esnatu zen.', 'La policía despejó la calle, pero en el bar de la esquina no se habló de otra cosa durante un mes.': 'Poliziak kalea garbitu zuen, baina izkinako tabernan hilabetez ez zen beste ezertaz hitz egin.',
+  'La portavoz {} pasó la noche en comisaría; salió con una multa y dos mil seguidores más.': '{} bozeramaileak gaua komisarian igaro zuen; isun batekin eta bi mila jarraitzaile gehiagorekin irten zen.', '{} dio una rueda de prensa improvisada subida a un banco de la plaza.': '{}(e)k bat-bateko prentsaurrekoa eman zuen plazako banku baten gainean.', 'La foto de {} dio la vuelta al mundo y ganó un premio de fotoperiodismo.': '{}(r)en argazkiak mundu osoari bira eman zion eta fotokazetaritza-sari bat irabazi zuen.', '{} vendió la foto del día a tres periódicos y una agencia.': '{}(e)k eguneko argazkia hiru egunkariri eta agentzia bati saldu zien.',
+  'La abogada {} sacó a # detenidos antes del amanecer.': '{} abokatuak # atxilotu atera zituen egunsentia baino lehen.', 'La abogada {} sacó a # detenido antes del amanecer.': '{} abokatuak atxilotu # atera zuen egunsentia baino lehen.', 'Al comisario {} lo llamaron de la Delegación «para tomar un café».': '{} komisarioari Ordezkaritzatik deitu zioten «kafe bat hartzeko».', 'El comisario {} recibió una medalla con forma de pin.': '{} komisarioak pin itxurako domina bat jaso zuen.',
+  'Urgencias atendió a # personas. La máquina de café se quedó vacía a las nueve.': 'Larrialdietan # pertsona artatu zituzten. Kafe-makina bederatzietan hustu zen.', 'El agente del vídeo sigue de servicio. El vídeo, en tendencias.': 'Bideoko agenteak zerbitzuan jarraitzen du. Bideoak, joeretan.',
+  'La ciudad cambió de manos: los barrios se organizaron en asambleas que siguen reuniéndose los jueves.': 'Hiriak eskuz aldatu zuen: auzoak ostegunetan biltzen jarraitzen duten batzarretan antolatu ziren.', 'La ciudad recuperó la normalidad. Las asambleas de barrio se convirtieron en grupos de WhatsApp.': 'Hiriak normaltasuna berreskuratu zuen. Auzo-batzarrak WhatsApp taldeak bihurtu ziren.', 'La campaña terminó, pero quedaron los contactos, las pancartas y un gaztetxe con goteras.': 'Kanpaina amaitu zen, baina kontaktuak, pankartak eta iturgiak dituen gaztetxe bat geratu ziren.', 'Jefatura cambió de comisario y de estrategia. El anterior se jubiló en la costa.': 'Buruzagitzak komisarioa eta estrategia aldatu zituen. Aurrekoa kostaldean erretiratu zen.',
+  'La portavoz acabó presentándose a concejala (y sacó más votos de lo que nadie esperaba).': 'Bozeramailea zinegotzi aurkeztu zen (eta inork espero baino boto gehiago lortu zituen).', 'La portavoz volvió a su trabajo; dice que no echa de menos el megáfono.': 'Bozeramailea bere lanera itzuli zen; megafonoa faltan botatzen ez duela dio.', 'La fotógrafa {} expuso sus fotos de la campaña en el museo de la ciudad.': '{} argazkilariak kanpainako argazkiak hiriko museoan erakutsi zituen.', 'Al comisario {} le asignaron la vigilancia del aeropuerto.': '{} komisarioari aireportuaren zaintza esleitu zioten.', 'El comisario {} ascendió y ahora da charlas sobre «gestión de multitudes».': '{} komisarioa igo egin zen eta orain «jendetzen kudeaketari» buruzko hitzaldiak ematen ditu.', 'Barrios al final: # de #.': 'Auzoak amaieran: # / #.',
   'Comitiva judicial': 'Epaitegiko batzordea', 'Batas blancas': 'Txabusina zuriak', 'Tapiado del gaztetxe': 'Gaztetxearen tapiaketa', 'Huelga de conductores': 'Gidarien greba', 'Pleno extraordinario': 'Ezohiko osoko bilkura',
   'Comitiva judicial: Llega la comitiva judicial al portal de {}: si la policía controla ese sector en 2 minutos, el desahucio se ejecuta; si no, se aplaza': 'Epaitegiko batzordea: batzordea {} aldeko atarira iristen da: poliziak sektore hori 2 minututan kontrolatzen badu, etxegabetzea egiten da; bestela, atzeratu egiten da',
   'Batas blancas: El personal del ambulatorio sale con sus batas y se suma a la protesta': 'Txabusina zuriak: anbulatorioko langileak txabusinekin irteten dira eta protestara batzen dira',
@@ -7885,7 +7986,7 @@ const Asamblea = {
   on(g) { return Arrive.on(g); },
   chance(g, gr, kind) { const cas = Crowd.casuals(gr) / Math.max(1, gr.alive);
     let p = 0.3 + gr.morale / 100 * 0.35 + (gr.cohesion != null ? gr.cohesion : 0.5) * 0.2 - cas * 0.15 - Math.min(0.15, tot(gr) / 2000);
-    p += Chars.portIn(g, gr) ? 0.2 : Chars.portLost(g) ? -0.1 : 0;
+    p += Chars.portIn(g, gr) ? (Chars.tr(g, 'port', 'carismatica') ? 0.28 : 0.2) : Chars.portLost(g) ? -0.1 : 0;
     const pol = g.groups.some(q => !q.dead && q.fac === 'pol' && dist2(q.x, q.y, gr.x, gr.y) < 130 * 130);
     p += { marcha: 0, resistir: 0.05, carga: -0.15, retirada: 0.1 }[kind] || 0; if (pol) p += kind === 'retirada' ? 0.15 : kind === 'carga' ? -0.1 : -0.05;
     return clamp(p, 0.1, 0.95); },
@@ -7915,7 +8016,7 @@ const CHARS = { portBack: 150, abogT: 90, fotoCd: 150, fotoR: 30 };
 const Chars = {
   on(g) { return Arrive.on(g) && g.cfg.mode !== 'demo' && g.cfg.mode !== 'editor'; },
   init(g) { g.chars = null; if (!Chars.on(g)) return; const R = mulberry32((g.cfg.seed ^ 0xc4a5) >>> 0), pk = a => a[Math.floor(R() * a.length)], C0 = g.cfg.cityCamp && g.cfg.cityCamp.chars;
-    const C = g.chars = { pi: C0 ? C0.pi : Math.floor(R() * CHAR_NAMES.port.length), foto: C0 ? C0.foto : pk(CHAR_NAMES.foto), abog: C0 ? C0.abog : pk(CHAR_NAMES.abog), comi: C0 ? C0.comi : pk(CHAR_NAMES.comi), mid: null, lostT: null, abogT: CHARS.abogT, fotoCd: 0, nid: null, freed: 0, fotoHits: 0 };
+    const C = g.chars = { tr: C0 && C0.tr ? Object.assign({}, C0.tr) : {}, pi: C0 ? C0.pi : Math.floor(R() * CHAR_NAMES.port.length), foto: C0 ? C0.foto : pk(CHAR_NAMES.foto), abog: C0 ? C0.abog : pk(CHAR_NAMES.abog), comi: C0 ? C0.comi : pk(CHAR_NAMES.comi), mid: null, lostT: null, abogT: CHARS.abogT, fotoCd: 0, nid: null, freed: 0, fotoHits: 0 };
     C.port = CHAR_NAMES.port[C.pi % CHAR_NAMES.port.length];
     const pr = (g.npcs || []).find(n => n.k === 'prensa'); if (pr) C.nid = pr.id;
     Chars.pickPort(g, true);
@@ -7939,17 +8040,18 @@ const Chars = {
     if (C.lostT == null) { const m = Chars.port(g); if (!m || m.dead) Chars.pickPort(g, true); } // se ha ido entre la masa: otra persona coge el megáfono
     else if (g.t - C.lostT >= CHARS.portBack) { C.pi++; C.port = CHAR_NAMES.port[C.pi % CHAR_NAMES.port.length]; Chars.pickPort(g, false); }
     // abogada: saca a un detenido de vez en cuando
-    if (g.detained > 0) { C.abogT -= 1; if (C.abogT <= 0) { C.abogT = CHARS.abogT; g.detained--; C.freed++; Opinion.add(g, 0.5, 'detenidos liberados'); if (!g.demo) Sim.note(g, 'La abogada ' + C.abog + ' consigue la libertad de un detenido', P === 'rev' ? 'good' : 'info'); } } else C.abogT = CHARS.abogT;
+    if (g.detained > 0) { C.abogT -= 1; if (C.abogT <= 0) { C.abogT = Chars.tr(g, 'abog', 'implacable') ? 60 : CHARS.abogT; g.detained--; C.freed++; Opinion.add(g, 0.5, 'detenidos liberados'); if (!g.demo) Sim.note(g, 'La abogada ' + C.abog + ' consigue la libertad de un detenido', P === 'rev' ? 'good' : 'info'); } } else C.abogT = CHARS.abogT;
     // fotógrafa: si la policía carga a su lado, escándalo
     const n = C.nid != null && (g.npcs || []).find(q => q.id === C.nid);
     if (n && g.t >= C.fotoCd && g.groups.some(q => !q.dead && q.fac === 'pol' && q.combatT > 0 && q.orders[0] && (q.orders[0].t === 'fight' || q.orders[0].t === 'attack') && q.members.some(m => !m.dead && dist2(m.x, m.y, n.x, n.y) < CHARS.fotoR * CHARS.fotoR))) {
-      C.fotoCd = g.t + CHARS.fotoCd; C.fotoHits++; Opinion.add(g, 4, 'agresión a una fotógrafa', n.x, n.y); const txt = 'Escándalo: la policía golpea a la fotógrafa ' + C.foto;
+      C.fotoCd = g.t + CHARS.fotoCd; C.fotoHits++; Opinion.add(g, Chars.tr(g, 'foto', 'premiada') ? 6 : 4, 'agresión a una fotógrafa', n.x, n.y); const txt = 'Escándalo: la policía golpea a la fotógrafa ' + C.foto;
       if (!g.demo) { Sim.note(g, txt, P === 'pol' ? 'bad' : 'good', null, { x: n.x, y: n.y }); Timeline.ev(g, 'event', txt, 'rev', n.x, n.y); } } },
   draw(b, g, inView) { const C = g.chars; if (!C) return; const m = C.lostT == null ? Chars.port(g) : null;
     if (m && !m.dead && inView(m.x, m.y, 20)) { const X = Math.round(m.x), Y = Math.round(m.y) - 16; b.fillStyle = OUTLINE; b.fillRect(X - 2, Y - 2, 5, 5); b.fillStyle = '#ffe14d'; b.fillRect(X - 1, Y - 1, 3, 3); b.fillRect(X, Y - 2, 1, 1); b.fillRect(X, Y + 2, 1, 1); b.fillRect(X - 2, Y, 1, 1); b.fillRect(X + 2, Y, 1, 1);
       if (R.cam.z > 2 && !(g.sel.includes(m.g) || UI.hoverGroup === m.g || Settings.v.labels)) drawTiny(b, C.port.split(' ')[0], X - Math.round(tinyWidth(C.port.split(' ')[0]) / 2), Y - 9, '#ffe14d', '#000'); }
     const n = C.nid != null && (g.npcs || []).find(q => q.id === C.nid); if (n && R.cam.z > 2 && inView(n.x, n.y, 20)) { const t = C.foto.split(' ')[0]; drawTiny(b, t, Math.round(n.x - tinyWidth(t) / 2), Math.round(n.y) - 22, '#e8e0d0', '#000'); } },
-  carry(g) { const C = g.chars; if (!C) return null; return { pi: C.lostT != null && C.det ? C.pi + 1 : C.pi, foto: C.foto, abog: C.abog, comi: C.comi, portDet: C.lostT != null && !!C.det }; },
+  carry(g) { const C = g.chars; if (!C) return null; return { pi: C.lostT != null && C.det ? C.pi + 1 : C.pi, foto: C.foto, abog: C.abog, comi: C.comi, portDet: C.lostT != null && !!C.det, tr: Object.assign({}, C.tr || {}) }; },
+  tr(g, k, v) { return !!(g.chars && g.chars.tr && g.chars.tr[k] === v); },
 };
 // =====================================================================
 // DELEGACIÓN DEL GOBIERNO — directrices a la policía
@@ -7977,7 +8079,7 @@ const Deleg = {
     if (!C.bad && !end) return; let ok = !C.bad; if (C.k === 'trafico') ok = end && g.sectors[C.sid].owner !== 'rev';
     D.cur = null; D.next = g.t + g.rng.range(DELEG.gap[0], DELEG.gap[1]);
     if (ok) { D.ok++; g.fac.pol.res.a += 50; if (g.press) g.press.norm = Math.min(100, g.press.norm + 5); if (!g.demo) Sim.note(g, 'La Delegación del Gobierno está satisfecha: +50 presupuesto, la normalidad avanza', 'good', 'pol'); }
-    else { D.ko++; g.fac.pol.res.a = Math.max(0, g.fac.pol.res.a - 30); for (const q of groupsOf(g, 'pol')) q.morale = Math.max(0, q.morale - 5); if (g.press) g.press.pres = Math.min(100, g.press.pres + 3);
+    else { D.ko++; g.fac.pol.res.a = Math.max(0, g.fac.pol.res.a - (Chars.tr(g, 'comi', 'cuestionado') ? 50 : 30) * (D.hard ? 2 : 1)); D.hard = false; for (const q of groupsOf(g, 'pol')) q.morale = Math.max(0, q.morale - 5); if (g.press) g.press.pres = Math.min(100, g.press.pres + 3);
       if (!g.demo) { Sim.note(g, 'La Delegación del Gobierno desautoriza ' + CN + ': −30 presupuesto y menos moral', 'bad', 'pol'); Sim.note(g, 'Redes: la Delegación del Gobierno y la policía no se ponen de acuerdo', 'good', 'rev'); }
       Timeline.ev(g, 'event', 'La Delegación desautoriza a la policía', 'rev'); } },
 };
@@ -8082,6 +8184,71 @@ const Pulso = {
     if (!g.demo) { Sim.note(g, E.name + ': ' + txt, 'warn', null, x != null ? { x, y, pause: k === 'decisivo' } : null); Timeline.ev(g, 'event', E.name, E.fav || null, x, y); } },
 };
 // =====================================================================
+// DILEMAS — presiones internas de cada bando y el concejal mediador
+// =====================================================================
+// Cada pocos minutos un bando tiene que elegir. Quien juega elige en un recuadro (30 s; si no, se queda con la opción
+// prudente); la IA elige sola según su carácter. Lo elegido es una orden del jugador: se graba en las repeticiones y viaja en línea.
+const DIL = { first: 200, gap: [190, 270], wait: 30 };
+const DILEMMAS = {
+  sindicato: { fac: 'pol', title: 'El sindicato exige relevos', text: () => 'El sindicato policial denuncia turnos de doce horas y amenaza con filtrarlo a la prensa.', def: 1,
+    opts: [{ l: 'Conceder relevos', d: '−40 de presupuesto; todas las unidades descansan (moral +10, sin cansancio).', fx: g => { g.fac.pol.res.a = Math.max(0, g.fac.pol.res.a - 40); for (const q of groupsOf(g, 'pol')) { q.morale = Math.min(100, q.morale + 10); q.fatigue = 0; } } },
+      { l: 'Aguantar', d: 'Moral −10 en todas las unidades y el sindicato lo filtra (opinión +2 para la revuelta).', fx: g => { for (const q of groupsOf(g, 'pol')) q.morale = Math.max(0, q.morale - 10); Opinion.add(g, 2, 'el sindicato lo filtra'); } }],
+    ai: g => g.fac.pol.res.a >= 80 ? 0 : 1 },
+  manodura: { fac: 'pol', title: 'El jefe superior pide mano dura', text: () => '«Esto se acaba hoy», dice el jefe superior. Ofrece presupuesto a cambio de resultados rápidos.', def: 1,
+    opts: [{ l: 'Obedecer', d: '+60 de presupuesto y alerta +1, pero la Delegación se lo apunta: la próxima desautorización cuesta el doble.', fx: g => { const F = g.fac.pol; F.res.a += 60; F.alert = Math.min(4, F.alert + 1); if (g.deleg) g.deleg.hard = true; } },
+      { l: 'Prudencia', d: 'La Delegación lo valora: normalidad +4.', fx: g => { if (g.press) g.press.norm = Math.min(100, g.press.norm + 4); } }],
+    ai: g => { const Pz = PERSONAS[g.fac.pol.aiState.pers]; return Pz && Pz.hunt ? 0 : 1; } },
+  viral: { fac: 'pol', title: 'Vídeo viral de un agente', text: () => 'Circula un vídeo de un agente golpeando a un chaval que ya estaba en el suelo.', def: 0, when: g => g.t > 300,
+    opts: [{ l: 'Apartar al agente', d: 'La unidad pierde a tres agentes, pero la ciudad lo valora (opinión −3, a favor de la policía).', fx: g => { const q = groupsOf(g, 'pol').filter(x => x.type === 'agentes' || x.type === 'movil').sort((a, b) => b.alive - a.alive)[0]; if (q) { let n = 0; for (const m of q.members) if (!m.dead && !m.down && n < 3 && q.alive - n > 3) { m.dead = true; n++; } q.members = q.members.filter(m => !m.dead); q.alive = q.members.length; } Opinion.add(g, -3, 'agente apartado'); } },
+      { l: 'Defenderlo', d: 'Las unidades se sienten respaldadas (moral +8), pero la ciudad se indigna (opinión +6 para la revuelta).', fx: g => { for (const q of groupsOf(g, 'pol')) q.morale = Math.min(100, q.morale + 8); Opinion.add(g, 6, 'vídeo de un agente'); } }],
+    ai: g => g.opinion != null && g.opinion > 55 ? 0 : 1 },
+  encapuchados: { fac: 'rev', title: 'Encapuchados en la manifestación', text: () => 'Un grupo de encapuchados quiere romper los escaparates de un banco. La asamblea tiene que decidir.', def: 1,
+    opts: [{ l: 'Dejarles', d: '+25 de material y la gente más dura se viene arriba, pero la ciudad se asusta (opinión −5).', fx: g => { g.fac.rev.res.m += 25; Opinion.add(g, -5, 'escaparates rotos'); for (const q of groupsOf(g, 'rev')) if (q.type === 'bloc') q.morale = Math.min(100, q.morale + 15); } },
+      { l: 'Pararles', d: 'La protesta se mantiene limpia (opinión +2), aunque hay bronca interna (moral −5).', fx: g => { Opinion.add(g, 2, 'protesta pacífica'); for (const q of groupsOf(g, 'rev')) q.morale = Math.max(0, q.morale - 5); } }],
+    ai: g => AI.asm(g).manifStance ? 1 : g.rng.next() < 0.5 ? 0 : 1 },
+  oferta: { fac: 'rev', title: 'El Ayuntamiento ofrece una reunión', text: () => '«Si desconvocáis hoy, mañana os recibimos». Es la oferta del alcalde.', def: 1, when: g => g.press && g.press.pres > 35,
+    opts: [{ l: 'Aceptar y desconvocar', d: 'Presión +10 ahora mismo, pero un tercio de la gente se va a casa.', fx: g => { if (g.press) g.press.pres = Math.min(100, g.press.pres + 10); for (const q of groupsOf(g, 'rev')) if (q.mass) q.mass = Math.floor(q.mass * 0.67); } },
+      { l: 'Seguir en la calle', d: 'Nadie se mueve: moral +5 y la oferta sigue en el aire.', fx: g => { for (const q of groupsOf(g, 'rev')) q.morale = Math.min(100, q.morale + 5); } }],
+    ai: g => g.press && g.press.pres > 70 ? 0 : 1 },
+  concejal: { fac: 'both', title: 'Un concejal se ofrece a mediar', text: () => 'Un concejal de la oposición se planta entre los dos bandos con un megáfono y propone hablar.', def: 1, when: g => g.press && Math.abs(g.press.pres - g.press.norm) < 25 && g.t > Press.limit(g) * 0.35,
+    opts: [{ l: 'Sentarse a hablar', d: 'Revuelta: presión +8, pero durante 3 minutos llega menos gente. Policía: normalidad +8, pero la Delegación pide no cargar.', fx: (g, f) => { if (f === 'rev') { g.press.pres = Math.min(100, g.press.pres + 8); if (g.pulso) { g.pulso.arrK = 0.75; g.pulso.arrUntil = g.t + 180; } } else { g.press.norm = Math.min(100, g.press.norm + 8); if (g.deleg) g.deleg.cur = { k: 'nocarga', t0: g.t, bad: false }; } } },
+      { l: 'Ni hablar', d: 'Revuelta: moral +5. Policía: +20 de presupuesto.', fx: (g, f) => { if (f === 'rev') for (const q of groupsOf(g, 'rev')) q.morale = Math.min(100, q.morale + 5); else g.fac.pol.res.a += 20; } }],
+    ai: (g, f) => { const P = g.press; return (f === 'rev' ? P.pres < P.norm : P.norm < P.pres) ? 0 : 1; } },
+};
+const Dil = {
+  on(g) { return !!(g.press && !g.cfg.mission && !g.demo && Cx.on(g, 'events')); },
+  init(g) { g.dil = Dil.on(g) ? { next: DIL.first, cur: {}, done: [], both: {} } : null; },
+  update(g) { const D = g.dil; if (!D || g.over) return;
+    for (const f of ['rev', 'pol']) { const c = D.cur[f]; if (c && g.t - c.t0 >= DIL.wait) Dil.apply(g, f, c.id, DILEMMAS[c.id].def, true); }
+    if (D.cur.rev || D.cur.pol || g.t < D.next) return; if (!Jornada.free(g)) { D.next = g.t + JORNADA.wait; return; }
+    const ids = Object.keys(DILEMMAS).filter(k => !D.done.includes(k) && (!DILEMMAS[k].when || DILEMMAS[k].when(g))); if (!ids.length) { D.next = g.t + 60; return; }
+    const id = ids[g.rng.int(0, ids.length - 1)], M = DILEMMAS[id]; D.done.push(id); D.next = g.t + g.rng.range(DIL.gap[0], DIL.gap[1]); Jornada.mark(g); D.both = {};
+    for (const f of M.fac === 'both' ? ['rev', 'pol'] : [M.fac]) { if (g.fac[f].ai) Dil.apply(g, f, id, M.ai(g, f), false); else { D.cur[f] = { id, t0: g.t }; if (f === g.cfg.faction) Sfx.play('tick'); } } },
+  // elección del jugador (envuelta para repeticiones y juego en línea)
+  choose(g, f, id, k) { const D = g.dil; if (!D || !D.cur[f] || D.cur[f].id !== id) return; Dil.apply(g, f, id, k, false); },
+  apply(g, f, id, k, timeout) { const D = g.dil, M = DILEMMAS[id], o = M.opts[k]; if (!o) return; delete D.cur[f]; o.fx(g, f);
+    const txt = M.title + ': ' + (f === 'rev' ? 'la asamblea decide «' : 'jefatura decide «') + o.l.toLowerCase() + '»' + (timeout ? ' (sin respuesta a tiempo)' : '');
+    if (!g.demo) { Sim.note(g, txt, 'info', M.fac === 'both' ? null : f); Timeline.ev(g, 'event', txt, f); }
+    if (M.fac === 'both') { D.both[f] = k; if (D.both.rev === 0 && D.both.pol === 0) { g.press.pres = Math.min(100, g.press.pres + 3); g.press.norm = Math.min(100, g.press.norm + 3); if (!g.demo) Sim.note(g, 'Acuerdo de mínimos: los dos bandos se sientan con el concejal', 'good'); } } },
+  box() { const el = $('dilBox'); if (!el) return; const D = G && G.dil, P = G && G.cfg.faction, c = D && D.cur[P];
+    if (!c || G.over) { el.hidden = true; el._h = ''; return; } const M = DILEMMAS[c.id], left = Math.max(0, Math.ceil(DIL.wait - (G.t - c.t0)));
+    const h = `<div class="ph">${P === 'rev' ? 'La asamblea decide' : 'Decisión de jefatura'} · ${left} s</div><b>${escapeHtml(M.title)}</b><p>${escapeHtml(M.text(G))}</p>${M.opts.map((o, k) => `<button data-dil="${k}"${k === M.def ? ' class="def"' : ''}>${escapeHtml(o.l)}</button><div class="dim">${escapeHtml(o.d)}</div>`).join('')}`;
+    el.hidden = false; if (el._h !== h) { el.innerHTML = h; el._h = h; } },
+};
+// vecinos que graban desde el balcón: testigos fijos; lo que pasa delante pesa un 40 % más en la opinión
+const Balc = {
+  init(g) { g.balc = []; if (!Npc.on(g)) return; const R = mulberry32((g.cfg.seed ^ 0xba1c) >>> 0), W = g.md.W, H = g.md.H, md = g.md;
+    const cand = g.sectors.filter(s => !s.locked).sort((a, b) => a.id - b.id);
+    for (let k = 0; k < Math.min(3, cand.length) * 4 && g.balc.length < 3; k++) { const S = cand[Math.floor(R() * cand.length)]; if (g.balc.some(b => b.sid === S.id)) continue;
+      for (let t = 0; t < 40; t++) { const x = S.cx + Math.floor((R() - 0.5) * 16), y = S.cy + Math.floor((R() - 0.5) * 16); if (x < 1 || y < 1 || x >= W - 1 || y >= H - 1) continue;
+        if (md.terr[y * W + x] === T_BUILD && walkTerr(md.terr[(y + 1) * W + x]) && !md.closed[(y + 1) * W + x]) { g.balc.push({ sid: S.id, x: (x + .5) * TILE, y: (y + .5) * TILE + 2 }); break; } } } },
+  near(g, x, y) { return !!(g.balc && g.balc.some(b => dist2(b.x, b.y, x, y) < 70 * 70)); },
+  draw(b, g, inView) { if (!g.balc) return; const on = Math.floor(performance.now() / 500) & 1;
+    for (const q of g.balc) { if (!inView(q.x, q.y, 20)) continue; const X = Math.round(q.x), Y = Math.round(q.y);
+      b.fillStyle = OUTLINE; b.fillRect(X - 4, Y - 7, 9, 8); b.fillStyle = '#e8d8a8'; b.fillRect(X - 3, Y - 6, 7, 6); b.fillStyle = '#5a4030'; b.fillRect(X - 1, Y - 5, 3, 3); b.fillStyle = '#2a2a2a'; b.fillRect(X - 1, Y - 2, 3, 3);
+      b.fillStyle = '#7a6a5a'; b.fillRect(X - 4, Y + 1, 9, 1); if (on) { b.fillStyle = '#ffffff'; b.fillRect(X + 2, Y - 4, 1, 1); } } },
+};
+// =====================================================================
 // FOTO DE PRENSA Y PORTADA DEL DÍA SIGUIENTE
 // =====================================================================
 // durante la partida se guarda un recorte del momento más intenso que se ha visto en pantalla
@@ -8183,6 +8350,37 @@ const Paper = {
     // doblez
     x.fillStyle = 'rgba(80,60,30,0.12)'; x.fillRect(0, H / 2 - 1, W, 2); x.fillStyle = 'rgba(255,255,255,0.25)'; x.fillRect(0, H / 2 + 1, W, 1); },
   download(cv) { const a = document.createElement('a'); a.href = cv.toDataURL('image/png'); a.download = 'matxinada-portada.png'; document.body.appendChild(a); a.click(); a.remove(); },
+};
+// =====================================================================
+// EPÍLOGOS — qué pasó después (en tono de juego, a partir de lo que ha ocurrido)
+// =====================================================================
+const Epi = {
+  lines(g) { const o = g.over || {}, P = g.press, D = P ? Press.dem(g) : null, C = g.chars, out = [], R = mulberry32(((g.cfg.seed || 1) ^ 0xe9) >>> 0), pick = a => a[Math.floor(R() * a.length)];
+    if (P && o.out) out.push({
+      concesion: { desahucios: 'Las familias de los portales celebraron la noticia con una paella gigante en la plaza.', ambulatorio: 'El ambulatorio sigue abierto. La cola de los lunes, también.', plan: 'El plan urbanístico acabó en un cajón del Ayuntamiento, debajo de otros tres planes.', gaztetxe: 'El gaztetxe organizó un concierto de celebración que acabó a las seis de la mañana.', billete: 'El billete no subió. El autobús de la línea 3 siguió llegando tarde, eso sí.' }[D.k],
+      mesa: 'La mesa de negociación se reunió cuatro veces. En la quinta ya había galletas.',
+      nada: pick(['Al día siguiente, la ciudad volvió a su rutina como si nada.', 'Los carteles de la convocatoria siguieron en las farolas durante semanas.']),
+      normalidad: pick(['Las persianas volvieron a subir y los atascos, a su sitio de siempre.', 'El lunes, el barrio amaneció barrido y en silencio.']),
+      pirrica: 'La policía despejó la calle, pero en el bar de la esquina no se habló de otra cosa durante un mes.' }[o.out]);
+    if (C) {
+      if (C.lostT != null && C.det) out.push('La portavoz ' + C.port + ' pasó la noche en comisaría; salió con una multa y dos mil seguidores más.');
+      else if (o.winner === 'rev') out.push(C.port + ' dio una rueda de prensa improvisada subida a un banco de la plaza.');
+      if (C.fotoHits > 0) out.push('La foto de ' + C.foto + ' dio la vuelta al mundo y ganó un premio de fotoperiodismo.');
+      else out.push(C.foto + ' vendió la foto del día a tres periódicos y una agencia.');
+      if (C.freed > 0) out.push('La abogada ' + C.abog + ' sacó a ' + C.freed + (C.freed > 1 ? ' detenidos' : ' detenido') + ' antes del amanecer.'); }
+    if (g.deleg && C) { if (g.deleg.ko >= 2) out.push('Al comisario ' + C.comi + ' lo llamaron de la Delegación «para tomar un café».'); else if (g.deleg.ok >= 2) out.push('El comisario ' + C.comi + ' recibió una medalla con forma de pin.'); }
+    const H = g.hurt; if (H && H.rev + H.pol > 30) out.push('Urgencias atendió a ' + (H.rev + H.pol) + ' personas. La máquina de café se quedó vacía a las nueve.');
+    if (g.dil && g.dil.done.includes('viral') && g.tl && g.tl.ev.some(e => /defenderlo/.test(e.text))) out.push('El agente del vídeo sigue de servicio. El vídeo, en tendencias.');
+    return out.filter(Boolean).slice(0, 4); },
+  html(g) { const L = Epi.lines(g); if (!L.length) return ''; return '<div class="epi"><div class="ph">' + I18n.t('Qué pasó después') + '</div>' + L.map(t => '<p>' + escapeHtml(I18n.t(t)) + '</p>').join('') + '</div>'; },
+  // final de la campaña de ciudad
+  camp(s) { if (!s.done) return ''; const P = s.fac, mine = CityCamp.count(s, P), C = s.chars, tr = (C && C.tr) || {}, L = [];
+    L.push(s.done === 'win' ? (P === 'rev' ? 'La ciudad cambió de manos: los barrios se organizaron en asambleas que siguen reuniéndose los jueves.' : 'La ciudad recuperó la normalidad. Las asambleas de barrio se convirtieron en grupos de WhatsApp.') : (P === 'rev' ? 'La campaña terminó, pero quedaron los contactos, las pancartas y un gaztetxe con goteras.' : 'Jefatura cambió de comisario y de estrategia. El anterior se jubiló en la costa.'));
+    if (C) { L.push(tr.port === 'carismatica' ? 'La portavoz acabó presentándose a concejala (y sacó más votos de lo que nadie esperaba).' : 'La portavoz volvió a su trabajo; dice que no echa de menos el megáfono.');
+      if (tr.foto === 'premiada') L.push('La fotógrafa ' + C.foto + ' expuso sus fotos de la campaña en el museo de la ciudad.');
+      if (tr.comi === 'cuestionado') L.push('Al comisario ' + C.comi + ' le asignaron la vigilancia del aeropuerto.'); else if (tr.comi === 'condecorado') L.push('El comisario ' + C.comi + ' ascendió y ahora da charlas sobre «gestión de multitudes».'); }
+    L.push('Barrios al final: ' + mine + ' de ' + CC_BARRIOS.length + '.');
+    return '<div class="epi"><div class="ph">' + I18n.t('Epílogo de la campaña') + '</div>' + L.map(t => '<p>' + escapeHtml(I18n.t(t)) + '</p>').join('') + '</div>'; },
 };
 // =====================================================================
 // ENCAPSULAMIENTO — grupos sin salida ante una línea rival o barreras
@@ -8822,6 +9020,12 @@ es: `<h1>MATXINADA · Instrucciones</h1>
 <li><b>Gaztetxe:</b> el gaztetxe abierto suma presión; si la policía lo desaloja, la presión cae de golpe. Puede llegar una cuadrilla a tapiarlo.</li>
 <li><b>Billete:</b> plantar manifestantes en las paradas de metro suma presión, pero los vecinos se cansan (opinión a la baja). Los conductores de autobús pueden parar en solidaridad.</li>
 <li><b>Plan urbanístico:</b> la sede del pleno (rótulo PLENO) empuja la jornada hacia quien la controla. A media jornada hay pleno extraordinario: quien la controle en 2 minutos se lleva el debate.</li></ul>
+<h2>Dilemas</h2>
+<p>Cada pocos minutos a un bando le toca elegir en un recuadro arriba de la pantalla. <b>Policía:</b> el sindicato exige relevos, el jefe superior pide mano dura (más presupuesto, pero la Delegación te vigila), un vídeo viral de un agente (apartarlo o defenderlo). <b>Revuelta:</b> unos encapuchados quieren romper escaparates, el Ayuntamiento ofrece una reunión si se desconvoca. <b>Los dos:</b> un concejal se ofrece a mediar; si los dos aceptan, hay acuerdo de mínimos. Tienes 30 segundos; si no eliges, se queda la opción prudente (la del borde discontinuo).</p>
+<h2>Vecinos que graban</h2>
+<p>Algunas ventanas tienen a alguien grabando con el móvil (un destello blanco). Lo que pasa delante pesa un 40 % más en la opinión pública.</p>
+<h2>Campaña de ciudad: decisiones y personajes</h2>
+<p>Entre un día y otro hay que tomar dos decisiones (pagar fianzas o comprar material, ir a la reunión del Ayuntamiento o dar plantón, horas extra, rueda de prensa…). Lo que elijas cambia cómo empieza el día siguiente. Los personajes ganan rasgos según lo que pase: una portavoz que gana sin caer se vuelve <b>carismática</b> (la asamblea le hace más caso), la fotógrafa que capta un escándalo queda <b>premiada</b>, la abogada que saca a muchos detenidos se vuelve <b>implacable</b>, y el comisario puede acabar <b>condecorado</b> o <b>cuestionado</b>. Al final de cada partida y de la campaña hay un epílogo: qué pasó después.</p>
 <h2>Sucesos de la jornada</h2>
 <p>Un «director» vigila el ritmo de la partida. Si se queda plana, pasa algo: un concierto improvisado, un partido en la tele (media calle se va al bar), un atasco que retrasa a la policía, una cacerolada, los comerciantes que protestan o un vídeo viral. Si se desmadra, llega la pausa para el bocadillo. Hacia el 70 % del tiempo llega la <b>hora punta</b>: mucha gente sale del trabajo y la policía recibe refuerzos. Los sucesos ayudan un poco a quien va por detrás.</p>
 <h2>Antes de cargar</h2>
@@ -9232,6 +9436,12 @@ eu: `<h1>MATXINADA · Argibideak</h1>
 <li><b>Gaztetxea:</b> gaztetxe irekiak presioa batzen du; poliziak husten badu, presioa bat-batean jaisten da. Koadrila bat etor daiteke tapiatzera.</li>
 <li><b>Txartela:</b> metro-geltokietan manifestariak jartzeak presioa batzen du, baina auzokideak nekatu egiten dira. Autobus-gidariek elkartasunez geldialdia egin dezakete.</li>
 <li><b>Hirigintza-plana:</b> osoko bilkuraren egoitzak (PLENO errotulua) kontrolatzen duenaren alde bultzatzen du. Egunaren erdian ezohiko osoko bilkura dago.</li></ul>
+<h2>Dilemak</h2>
+<p>Minutu gutxiro alde bati pantailaren goiko koadro batean aukeratzea tokatzen zaio. <b>Polizia:</b> sindikatuak txandak eskatzen ditu, goi-buruak esku gogorra eskatzen du, agente baten bideo birala. <b>Matxinada:</b> kaputxadunek erakusleihoak apurtu nahi dituzte, Udalak bilera eskaintzen du desdeitzen bada. <b>Biak:</b> zinegotzi bat bitartekari izateko eskaintzen da; biek onartzen badute, gutxieneko akordioa dago. 30 segundo dituzu; aukeratzen ez baduzu, aukera zuhurra geratzen da (ertz etena duena).</p>
+<h2>Grabatzen duten auzokideak</h2>
+<p>Leiho batzuetan norbait mugikorrarekin grabatzen ari da (distira zuria). Aurrean gertatzen denak % 40 gehiago balio du iritzi publikoan.</p>
+<h2>Hiriko kanpaina: erabakiak eta pertsonaiak</h2>
+<p>Egun batetik bestera bi erabaki hartu behar dira (fidantzak ordaindu edo materiala erosi, Udalaren bilerara joan edo plantoia, aparteko orduak, prentsaurrekoa…). Aukeratzen duzunak hurrengo eguneko hasiera aldatzen du. Pertsonaiek ezaugarriak irabazten dituzte: erori gabe irabazten duen bozeramailea <b>karismatikoa</b> bihurtzen da, eskandalu bat harrapatzen duen argazkilaria <b>saritua</b>, atxilotu asko ateratzen dituen abokatua <b>gupidagabea</b>, eta komisarioa <b>dominaduna</b> edo <b>zalantzan</b> gera daiteke. Partida eta kanpaina bakoitzaren amaieran epilogoa dago: zer gertatu zen gero.</p>
 <h2>Eguneko gertaerak</h2>
 <p>«Zuzendari» batek partidaren erritmoa zaintzen du. Geldo geratzen bada, zerbait gertatzen da: bat-bateko kontzertua, partida telebistan, polizia atzeratzen duen auto-ilara, kazerolada, merkatarien protesta edo bideo birala. Gehiegi berotzen bada, ogitartekoaren atsedenaldia dator. Denboraren % 70 inguruan <b>puntako ordua</b> iristen da. Gertaerek pixka bat laguntzen diote atzetik doanari.</p>
 <h2>Kargatu aurretik</h2>
@@ -9267,6 +9477,8 @@ const CODEX = {
   presion: { es: ['Presión política', 'Lo que la revuelta necesita: a 100, el gobierno cede la <b>reivindicación</b>. Sube con mucha gente en la calle, sectores e instituciones tomadas, sentadas, locales abiertos y la opinión a favor. Baja si queda poca gente.'], eu: ['Presio politikoa', 'Matxinadak behar duena: 100era iristean, gobernuak <b>aldarrikapenari</b> amore ematen dio. Igotzen da kalean jende asko dagoenean, sektoreak eta erakundeak hartuta, eserialdiekin, lokal irekiekin eta iritzia alde dagoenean. Jende gutxi geratzen bada, jaisten da.'], see: ['normalidad', 'reivindicacion', 'opinion'] },
   normalidad: { es: ['Normalidad', 'Lo que la policía necesita: a 100, la protesta se desmoviliza. Sube con los sectores de la policía, con poca gente en la calle, con la opinión en contra y cumpliendo las directrices de la Delegación. Con el tiempo la protesta se cansa y la normalidad sube sola un poco.'], eu: ['Normaltasuna', 'Poliziak behar duena: 100era iristean, protesta desmobilizatzen da. Igotzen da poliziaren sektoreekin, kalean jende gutxi dagoenean, iritzia kontra dagoenean eta Ordezkaritzaren jarraibideak betetzean. Denborarekin protesta nekatu egiten da.'], see: ['presion', 'delegacion'] },
   reivindicacion: { es: ['Reivindicación', 'Cada jornada pide algo concreto y se juega distinto:<br><b>Desahucios:</b> dos portales (rótulo PORTAL) que defender.<br><b>Ambulatorio:</b> cada herido de la revuelta indigna y suma presión.<br><b>Gaztetxe:</b> abierto suma presión; si lo desalojan, cae de golpe.<br><b>Billete:</b> plantarse en las paradas de metro presiona, pero cansa a los vecinos.<br><b>Plan urbanístico:</b> la sede del pleno (rótulo PLENO) empuja hacia quien la controle.<br>Cada una tiene además un suceso propio a mitad de jornada. Si la presión llega a 100, el gobierno cede; al acabar el tiempo, negociación a medias o sin acuerdo.'], eu: ['Aldarrikapena', 'Egun bakoitzak gauza zehatz bat eskatzen du eta desberdin jokatzen da:<br><b>Etxegabetzeak:</b> defendatu beharreko bi atari (PORTAL errotulua).<br><b>Anbulatorioa:</b> matxinadaren zauritu bakoitzak haserrea eta presioa dakar.<br><b>Gaztetxea:</b> irekita presioa batzen du; husten badute, bat-batean jaisten da.<br><b>Txartela:</b> metro-geltokietan geratzeak presioa egiten du, baina auzokideak nekatzen ditu.<br><b>Hirigintza-plana:</b> osoko bilkuraren egoitzak (PLENO errotulua) kontrolatzen duenaren alde bultzatzen du.<br>Bakoitzak bere gertaera du egunaren erdian.'], see: ['presion', 'pulso'] },
+  dilemas: { es: ['Dilemas', 'Cada pocos minutos un bando tiene que elegir: el sindicato policial pide relevos, el jefe superior pide mano dura, circula un vídeo viral de un agente, unos encapuchados quieren romper escaparates, el Ayuntamiento ofrece una reunión si se desconvoca… o un concejal se ofrece a mediar entre los dos. Tienes 30 segundos; si no eliges, se queda la opción prudente. La IA elige según su carácter.'], eu: ['Dilemak', 'Minutu gutxiro alde batek aukeratu behar du: polizia-sindikatuak txandak eskatzen ditu, goi-buruak esku gogorra, agente baten bideo birala, kaputxadunek erakusleihoak apurtu nahi dituzte, Udalak bilera eskaintzen du desdeitzen bada… edo zinegotzi bat bitartekari izateko eskaintzen da. 30 segundo dituzu; aukeratzen ez baduzu, aukera zuhurra geratzen da.'], see: ['presion'] },
+  balcon: { es: ['Vecinos que graban', 'Ventanas con alguien grabando con el móvil (destello blanco). Lo que pasa delante pesa un 40 % más en la opinión pública, como una prensa pequeña.'], eu: ['Grabatzen duten auzokideak', 'Mugikorrarekin grabatzen ari den norbait duten leihoak (distira zuria). Aurrean gertatzen denak % 40 gehiago balio du iritzi publikoan.'], see: ['prensa', 'opinion'] },
   pulso: { es: ['Sucesos de la jornada', 'Un «director» vigila el ritmo: si la jornada se queda plana, pasa algo (un concierto, un partido en la tele, un atasco, una cacerolada, comerciantes que protestan, un vídeo viral); si se desmadra, llega un respiro. Hacia el 70 % del tiempo, la hora punta lo decide todo. Los sucesos ayudan un poco a quien va por detrás.'], eu: ['Eguneko gertaerak', '«Zuzendari» batek erritmoa zaintzen du: eguna geldo badago, zerbait gertatzen da; gehiegi berotzen bada, arnasaldi bat dator. Denboraren % 70 inguruan, puntako orduak dena erabakitzen du. Gertaerek pixka bat laguntzen diote atzetik doanari.'], see: ['reivindicacion'] },
   consecuencias: { es: ['Antes de cargar', 'Al apuntar un ataque, el cursor avisa en rojo de lo que va a costar: prensa delante (la opinión pesa el doble), la fotógrafa cerca (escándalo), una sentada, la directriz de la Delegación o cargar sin el aviso de disolución cumplido. A la revuelta le avisa si golpea primero en la concentración.'], eu: ['Kargatu aurretik', 'Eraso bat apuntatzean, kurtsoreak gorriz abisatzen du zer kostatuko den: prentsa aurrean, argazkilaria gertu, eserialdi bat, Ordezkaritzaren jarraibidea edo desegiteko abisua bete gabe kargatzea.'], see: ['opinion', 'delegacion', 'protocolo'] },
   opinion: { es: ['Opinión pública', 'De 0 (con la policía) a 100 (con la revuelta). Cargar contra gente pacífica, golpear ante la prensa o detener a la portavoz la sube; los destrozos y golpear primero la bajan. Lo que la mueve a favor de la revuelta suma presión; lo que la mueve en contra, normalidad.'], eu: ['Iritzi publikoa', '0tik (poliziaren alde) 100era (matxinadaren alde). Jende baketsuaren aurka kargatzeak, prentsaren aurrean jotzeak edo bozeramailea atxilotzeak igotzen dute; suntsipenek eta lehenik jotzeak jaisten dute.'], see: ['presion', 'prensa'] },
@@ -9300,6 +9512,7 @@ const Codex = {
     if (!G || !UI.mouseW) return null; if (UI.hoverGroup) { const pm = Chars.port(G); return pm && pm.g === UI.hoverGroup ? 'portavoz' : 'u_' + UI.hoverGroup.type; } if (UI.hoverLoc) return 'locales';
     const [x, y] = UI.mouseW; if (G.arr && G.arr.stops.some(q => dist2(q.x, q.y, x, y) < 30 * 30)) return 'llegada'; if ((G.npcs || []).some(n => n.k === 'prensa' && dist2(n.x, n.y, x, y) < 20 * 20)) return 'prensa';
     if (G.press && (G.press.spots || []).some(id => { const h = Sectors.heartPx(G.sectors[id]); return dist2(h[0], h[1] - 26, x, y) < 22 * 22; })) return 'reivindicacion';
+    if ((G.balc || []).some(b => dist2(b.x, b.y - 3, x, y) < 10 * 10)) return 'balcon';
     const H = G.hot2 && G.hot2.cur; if (H && dist2(H.x, H.y, x, y) < 60 * 60) return 'hotspot'; return sectorAtPx(G, x, y) ? 'sectores' : null; },
   open(id, q) { const inGame = G && !G.demo && !G.over, was = inGame ? G.paused : null; if (inGame) G.paused = true; const all = Codex.entries(), eu = Codex.L() === 'eu';
     const render = (cur, filt) => { const f = (filt || '').toLowerCase(), list = all.filter(e => !f || (e.t + ' ' + e.x).toLowerCase().includes(f)), E = all.find(e => e.id === cur) || list[0] || all[0];

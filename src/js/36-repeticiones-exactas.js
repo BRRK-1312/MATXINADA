@@ -12,8 +12,8 @@ const Rec = {
   depth: 0, inSim: 0, fns: {},
   WRAP: [['Orders', 'issue'], ['Orders', 'stop'], ['Build', 'place'], ['Build', 'cancel'], ['Sim', 'recruit'], ['Sim', 'unrecruit'], ['Abil', 'request'], ['Form', 'set'], ['Form', 'setStance'], ['Plan', 'set'],
     ['Dilute', 'go'], ['Dilute', 'back'], ['Groups', 'split'], ['Groups', 'merge'], ['Protocol', 'warn'], ['Protocol', 'raise'], ['Protocol', 'lower'], ['Locs', 'start'], ['Locs', 'cancel'], ['Locs', 'close'],
-    ['Locs', 'strike'], ['Locs', 'writ'], ['Drone', 'launch'], ['Cover', 'holdBehind'], ['Act', 'set'], ['Act', 'rally'], ['Act', 'locTask'], ['Arrive', 'convoke'], ['Act', 'sit'], ['Reinf', 'call'], ['Asamblea', 'propose']],
-  install() { const OBJ = { Orders, Build, Sim, Abil, Form, Plan, Dilute, Groups, Protocol, Locs, Drone, Cover, Act, Arrive, Reinf, Asamblea };
+    ['Locs', 'strike'], ['Locs', 'writ'], ['Drone', 'launch'], ['Cover', 'holdBehind'], ['Act', 'set'], ['Act', 'rally'], ['Act', 'locTask'], ['Arrive', 'convoke'], ['Act', 'sit'], ['Reinf', 'call'], ['Asamblea', 'propose'], ['Dil', 'choose']],
+  install() { const OBJ = { Orders, Build, Sim, Abil, Form, Plan, Dilute, Groups, Protocol, Locs, Drone, Cover, Act, Arrive, Reinf, Asamblea, Dil };
     for (const [o, n] of Rec.WRAP) { const obj = OBJ[o], orig = obj[n], key = o + '.' + n;
       obj[n] = function (...args) { if (G && G.net && Net.st && !Net.applying && Rec.depth === 0 && Rec.inSim === 0 && !G.over) { Net.local(key, args); return Net.fake(key); }
         if (G && G.rec && !G.replay && Rec.depth === 0 && Rec.inSim === 0) G.rec.log.push({ k: G.tick, f: key, a: args.map(x => Rec.ser(G, x)) });

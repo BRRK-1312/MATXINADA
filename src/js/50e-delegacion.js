@@ -24,7 +24,7 @@ const Deleg = {
     if (!C.bad && !end) return; let ok = !C.bad; if (C.k === 'trafico') ok = end && g.sectors[C.sid].owner !== 'rev';
     D.cur = null; D.next = g.t + g.rng.range(DELEG.gap[0], DELEG.gap[1]);
     if (ok) { D.ok++; g.fac.pol.res.a += 50; if (g.press) g.press.norm = Math.min(100, g.press.norm + 5); if (!g.demo) Sim.note(g, 'La Delegación del Gobierno está satisfecha: +50 presupuesto, la normalidad avanza', 'good', 'pol'); }
-    else { D.ko++; g.fac.pol.res.a = Math.max(0, g.fac.pol.res.a - 30); for (const q of groupsOf(g, 'pol')) q.morale = Math.max(0, q.morale - 5); if (g.press) g.press.pres = Math.min(100, g.press.pres + 3);
+    else { D.ko++; g.fac.pol.res.a = Math.max(0, g.fac.pol.res.a - (Chars.tr(g, 'comi', 'cuestionado') ? 50 : 30) * (D.hard ? 2 : 1)); D.hard = false; for (const q of groupsOf(g, 'pol')) q.morale = Math.max(0, q.morale - 5); if (g.press) g.press.pres = Math.min(100, g.press.pres + 3);
       if (!g.demo) { Sim.note(g, 'La Delegación del Gobierno desautoriza ' + CN + ': −30 presupuesto y menos moral', 'bad', 'pol'); Sim.note(g, 'Redes: la Delegación del Gobierno y la policía no se ponen de acuerdo', 'good', 'rev'); }
       Timeline.ev(g, 'event', 'La Delegación desautoriza a la policía', 'rev'); } },
 };

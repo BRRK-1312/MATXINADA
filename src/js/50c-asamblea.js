@@ -8,7 +8,7 @@ const Asamblea = {
   on(g) { return Arrive.on(g); },
   chance(g, gr, kind) { const cas = Crowd.casuals(gr) / Math.max(1, gr.alive);
     let p = 0.3 + gr.morale / 100 * 0.35 + (gr.cohesion != null ? gr.cohesion : 0.5) * 0.2 - cas * 0.15 - Math.min(0.15, tot(gr) / 2000);
-    p += Chars.portIn(g, gr) ? 0.2 : Chars.portLost(g) ? -0.1 : 0;
+    p += Chars.portIn(g, gr) ? (Chars.tr(g, 'port', 'carismatica') ? 0.28 : 0.2) : Chars.portLost(g) ? -0.1 : 0;
     const pol = g.groups.some(q => !q.dead && q.fac === 'pol' && dist2(q.x, q.y, gr.x, gr.y) < 130 * 130);
     p += { marcha: 0, resistir: 0.05, carga: -0.15, retirada: 0.1 }[kind] || 0; if (pol) p += kind === 'retirada' ? 0.15 : kind === 'carga' ? -0.1 : -0.05;
     return clamp(p, 0.1, 0.95); },
