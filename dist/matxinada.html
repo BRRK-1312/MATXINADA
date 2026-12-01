@@ -1941,7 +1941,7 @@ const Sim = {
         const kn = 55 * (cat === 0 && FA.knock ? FA.knock : 1) * (eg.sit ? 0.3 : 1); e.anim = 'hit'; e.animT = 0.25; e.kx += (e.x - m.x) / (d || 1) * kn; e.ky += (e.y - m.y) / (d || 1) * kn; Fx.spark(g, e.x, e.y - 3, '#ffd34d', 4);
         const mlost = (ET.maxMembers > 12 ? 0.35 : 0.55) * Form.FLANK_MORALE[cat] * (m.fac === 'pol' ? 0.3 + 0.7 * Protocol.dmg(g) : 1); eg.morale = Math.max(0, eg.morale - mlost); gr.morale = Math.min(100, gr.morale + 0.12); Causes.add(eg, cat ? 'flanco' : 'golpes', -mlost);
         if (m.fac === 'pol' && eg.sit) Opinion.add(g, 0.08, 'cargas contra una sentada', e.x, e.y);
-        if (m.fac === 'pol' && eg.fac === 'rev' && eg.stance === 'pasiva') Opinion.add(g, 0.05, 'cargas contra gente pacífica', e.x, e.y);
+        if (m.fac === 'pol' && eg.fac === 'rev' && eg.stance === 'pasiva') Opinion.add(g, g.esc && Protocol.legal(g) ? 0.015 : 0.05, 'cargas contra gente pacífica', e.x, e.y); // con el aviso cumplido, la ciudad lo entiende algo mejor
         if (g.rng.next() < 0.015) Sim.wallDecal(g, e.x, e.y, 'crack');
       }
       if (m.fac === 'pol') dmg *= Protocol.dmg(g); // protocolo: en fases bajas, empujones sin daño
@@ -8034,7 +8034,7 @@ const Peel = {
 // =====================================================================
 // personajes con nombre: portavoz, fotógrafa y abogada de la revuelta; comisario al mando de la policía
 const CHAR_NAMES = { port: ['Itziar Goñi', 'Uxue Arregi', 'Maialen Otxoa', 'Irati Larrañaga', 'Nerea Salaberria', 'Garbiñe Zubia', 'Leire Etxabe', 'Ane Ugarte'], foto: ['Garazi Etxeberria', 'Lucía Pardo', 'Amaia Ruiz'], abog: ['Miren Agirre', 'Sara Ibáñez', 'Begoña Lasa'], comi: ['Ramos', 'Villanueva', 'Sáez', 'Olmedo'] };
-const CHARS = { portBack: 150, abogT: 90, fotoCd: 150, fotoR: 30 };
+const CHARS = { portBack: 150, abogT: 90, fotoCd: 300, fotoR: 30 };
 const Chars = {
   on(g) { return Arrive.on(g) && g.cfg.mode !== 'demo' && g.cfg.mode !== 'editor'; },
   init(g) { g.chars = null; if (!Chars.on(g)) return; const R = mulberry32((g.cfg.seed ^ 0xc4a5) >>> 0), pk = a => a[Math.floor(R() * a.length)], C0 = g.cfg.cityCamp && g.cfg.cityCamp.chars;
@@ -8434,7 +8434,7 @@ const Encap = {
       if (!gr.trapped && gr.trapN >= 3 && gr.combatT <= 0) Encap.set(g, gr, true); else if (gr.trapped && gr.freeN >= 2) Encap.set(g, gr, false);
     }
   },
-  set(g, gr, on) { if (on === !!gr.trapped) return; gr.trapped = on; if (on && gr.fac === 'rev' && g.t - (gr.trapOpT ?? -99) >= 25) { gr.trapOpT = g.t; Opinion.add(g, 2, 'encapsulamientos', gr.x, gr.y); } /* entrar y salir del mismo cerco no es noticia nueva */ if (on && g.t - (gr.trapNoteT || -99) < 25) return; if (on) gr.trapNoteT = g.t; const P = g.cfg.faction, S = sectorAtPx(g, gr.x, gr.y), where = S ? ' en ' + S.name : '', T = UNIT_TYPES[gr.type];
+  set(g, gr, on) { if (on === !!gr.trapped) return; gr.trapped = on; if (on && gr.fac === 'rev' && g.t - (gr.trapOpT ?? -99) >= 45) { gr.trapOpT = g.t; Opinion.add(g, 1.5, 'encapsulamientos', gr.x, gr.y); } /* entrar y salir del mismo cerco no es noticia nueva */ if (on && g.t - (gr.trapNoteT || -99) < 25) return; if (on) gr.trapNoteT = g.t; const P = g.cfg.faction, S = sectorAtPx(g, gr.x, gr.y), where = S ? ' en ' + S.name : '', T = UNIT_TYPES[gr.type];
     if (!on) { if (gr.fac === P) Sim.note(g, T.name + ': se abre una salida', 'good', P); return; }
     Timeline.ev(g, 'encap', T.name + (gr.fac === 'rev' ? ' de la revuelta' : ' de la policía') + ' encapsulados' + where, enemyOf(gr.fac), gr.x, gr.y);
     if (gr.fac === P) { Tips.show(g, 'encap'); Sim.note(g, 'Encapsulados: ' + T.name + where + '. Abre una salida o perderán la moral', 'bad', P, { x: gr.x, y: gr.y, pause: true }); }

@@ -3,7 +3,7 @@
 // =====================================================================
 // personajes con nombre: portavoz, fotógrafa y abogada de la revuelta; comisario al mando de la policía
 const CHAR_NAMES = { port: ['Itziar Goñi', 'Uxue Arregi', 'Maialen Otxoa', 'Irati Larrañaga', 'Nerea Salaberria', 'Garbiñe Zubia', 'Leire Etxabe', 'Ane Ugarte'], foto: ['Garazi Etxeberria', 'Lucía Pardo', 'Amaia Ruiz'], abog: ['Miren Agirre', 'Sara Ibáñez', 'Begoña Lasa'], comi: ['Ramos', 'Villanueva', 'Sáez', 'Olmedo'] };
-const CHARS = { portBack: 150, abogT: 90, fotoCd: 150, fotoR: 30 };
+const CHARS = { portBack: 150, abogT: 90, fotoCd: 300, fotoR: 30 };
 const Chars = {
   on(g) { return Arrive.on(g) && g.cfg.mode !== 'demo' && g.cfg.mode !== 'editor'; },
   init(g) { g.chars = null; if (!Chars.on(g)) return; const R = mulberry32((g.cfg.seed ^ 0xc4a5) >>> 0), pk = a => a[Math.floor(R() * a.length)], C0 = g.cfg.cityCamp && g.cfg.cityCamp.chars;

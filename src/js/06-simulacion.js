@@ -394,7 +394,7 @@ const Sim = {
         const kn = 55 * (cat === 0 && FA.knock ? FA.knock : 1) * (eg.sit ? 0.3 : 1); e.anim = 'hit'; e.animT = 0.25; e.kx += (e.x - m.x) / (d || 1) * kn; e.ky += (e.y - m.y) / (d || 1) * kn; Fx.spark(g, e.x, e.y - 3, '#ffd34d', 4);
         const mlost = (ET.maxMembers > 12 ? 0.35 : 0.55) * Form.FLANK_MORALE[cat] * (m.fac === 'pol' ? 0.3 + 0.7 * Protocol.dmg(g) : 1); eg.morale = Math.max(0, eg.morale - mlost); gr.morale = Math.min(100, gr.morale + 0.12); Causes.add(eg, cat ? 'flanco' : 'golpes', -mlost);
         if (m.fac === 'pol' && eg.sit) Opinion.add(g, 0.08, 'cargas contra una sentada', e.x, e.y);
-        if (m.fac === 'pol' && eg.fac === 'rev' && eg.stance === 'pasiva') Opinion.add(g, 0.05, 'cargas contra gente pacífica', e.x, e.y);
+        if (m.fac === 'pol' && eg.fac === 'rev' && eg.stance === 'pasiva') Opinion.add(g, g.esc && Protocol.legal(g) ? 0.015 : 0.05, 'cargas contra gente pacífica', e.x, e.y); // con el aviso cumplido, la ciudad lo entiende algo mejor
         if (g.rng.next() < 0.015) Sim.wallDecal(g, e.x, e.y, 'crack');
       }
       if (m.fac === 'pol') dmg *= Protocol.dmg(g); // protocolo: en fases bajas, empujones sin daño
