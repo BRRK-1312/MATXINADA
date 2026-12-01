@@ -105,7 +105,7 @@ const UI = {
     UI.refresh();
   },
   // qué hará el clic derecho en este punto (lo usan el cursor, el recuadro de información y la orden)
-  intentAt(wx, wy) {
+  intentAt(wx, wy) { // (las consecuencias de un ataque las añade Cons.list en el tooltip)
     const P = G.cfg.faction; const sel = UI.ownSel(); if (!sel.length) return null;
     const builders = sel.filter(gr => UNIT_TYPES[gr.type].builder), nm = t => UNIT_TYPES[t].name;
     const em = UI.pickMember(wx, wy, enemyOf(P), 8);
@@ -653,7 +653,8 @@ const UI = {
       const tx = Math.floor(wx / TILE), ty = Math.floor(wy / TILE); if (tx >= 0 && ty >= 0 && tx < G.md.W && ty < G.md.H) { const rn = G.md.roadName[ty * G.md.W + tx]; if (rn >= 0) h += '<br><span class="dim">' + escapeHtml(G.md.names[rn]) + '</span>'; }
     }
     { const HL = UI.hoverGroup ? null : Locs.pick(G, wx, wy); UI.hoverLoc = HL; if (HL) h = '<b>' + escapeHtml(Locs.label(HL)) + '</b> · ' + escapeHtml(Locs.stateText(G, HL)) + '<br><span class="dim">' + (UI.ownSel().length ? 'Clic derecho: llevar el grupo a la puerta' : 'Clic para ver el edificio') + '</span>' + (h ? '<br>' + h : ''); }
-    if (UI.intent && UI.intent.k !== 'move') h = '<b class="warn">Clic derecho: ' + escapeHtml(UI.intent.label) + '</b>' + (h ? '<br>' + h : '');
+    if (UI.intent && UI.intent.k !== 'move') { const cw = UI.intent.k === 'attack' ? Cons.list(G, G.cfg.faction, wx, wy, UI.intent.em && UI.intent.em.g) : [];
+      h = '<b class="warn">Clic derecho: ' + escapeHtml(UI.intent.label) + '</b>' + cw.map(t => '<br><span class="neg">⚠ ' + escapeHtml(t) + '</span>').join('') + (h ? '<br>' + h : ''); }
     if (!h) { tt.hidden = true; return; }
     tt.hidden = false; if (tt._h !== h) { tt.innerHTML = h; tt._h = h; }
     tt.style.left = Math.min(UI.mouseS[0] + 16, window.innerWidth - tt.offsetWidth - 8) + 'px'; tt.style.top = Math.min(UI.mouseS[1] + 18, window.innerHeight - tt.offsetHeight - 8) + 'px';

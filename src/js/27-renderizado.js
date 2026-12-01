@@ -254,7 +254,7 @@ const R = {
     Photo.grab(g, ox, oy, vw, vh); // foto de prensa: antes de marcadores e interfaz
     // marcadores de sector
     for (const s of g.sectors) R.drawSectorMarker(b, g, s, inView);
-    Locs.draw(b, g, inView); Hot.draw(b, g, inView); Arrive.draw(b, g, inView); if (g.rumor && !g.demo) Rumor.draw(b, g, inView); if (g.h && g.h.route) R.drawRoute(b, g);
+    Locs.draw(b, g, inView); Hot.draw(b, g, inView); Arrive.draw(b, g, inView); Dem.draw(b, g, inView); if (g.rumor && !g.demo) Rumor.draw(b, g, inView); if (g.h && g.h.route) R.drawRoute(b, g);
     // niebla: celdas no visibles
     if (Settings.v.fog && !g.demo && !g.editor && !g.seeAll) {
       const v = g.fac[P].vis; const cs = VIS_CELL * TILE; b.fillStyle = 'rgba(8,6,16,0.32)';

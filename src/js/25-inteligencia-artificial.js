@@ -74,8 +74,9 @@ const AI = {
       if (st.feint && st.feint.gid === gr.id && g.t < st.feint.until) continue; // amago en curso
       if (tk.kind === 'stopguard' && g.t - tk.t < 90 && gr.combatT <= 0) continue; // cortando un acceso
       if (tk.kind === 'flank' && g.t - tk.t < 14 && gr.morale > D.retreatMorale + 10) continue; // rodeando para atacar por el flanco
+      if (tk.kind === 'portSafe' && g.t - tk.t < 20) continue; // poniendo a salvo a la portavoz
       // comisario agresivo: persigue a los grupos que vacilan
-      if (Pz && Pz.hunt && (gr.type === 'movil' || gr.type === 'agentes') && gr.combatT <= 0 && !calm) { let w = null, wd = 260; for (const k of known) if (k.vis && k.g.morale < 40) { const d = dist(k.x, k.y, gr.x, gr.y); if (d < wd) { wd = d; w = k; } }
+      if (Pz && Pz.hunt && (gr.type === 'movil' || gr.type === 'agentes') && gr.combatT <= 0 && !calm) { let w = null, wd = 260; for (const k of known) if (k.vis && k.g.morale < 40 && !AI.restrain(g, gr, k.g)) { const d = dist(k.x, k.y, gr.x, gr.y); if (d < wd) { wd = d; w = k; } }
         if (w) { if (!(gr.orders[0] && gr.orders[0].gid === w.g.id)) Orders.issue(g, [gr], { t: 'attack', gid: w.g.id }, false); tk.kind = 'hunt'; tk.t = g.t; continue; } }
       // manifestantes: evitan el choque y se quedan donde pueden sumar gente
       if (gr.type === 'manif') {
@@ -104,6 +105,7 @@ const AI = {
         for (const o of mine) if (dist(o.x, o.y, best.x, best.y) < 90) ours += str(o);
         for (const k of known) if (dist(k.x, k.y, best.x, best.y) < 70) theirs += str(k.g) * (k.n / Math.max(1, k.g.alive));
         if (ours >= theirs * (1.1 - D.focus * 0.35) * (Pz ? Pz.engage : f === 'rev' ? AI.asm(g).engage : 1)) {
+          if (f === 'pol' && gr.combatT <= 0 && AI.restrain(g, gr, best.g)) { AI.contain(g, gr, best.g, tk); continue; }
           if (best.vis) { if (!(gr.orders[0] && gr.orders[0].t === 'attack' && gr.orders[0].gid === best.g.id)) Orders.issue(g, [gr], { t: 'attack', gid: best.g.id }, false); }
           else Orders.issue(g, [gr], { t: 'fight', x: best.x, y: best.y }, false);
           tk.kind = 'engage'; tk.t = g.t; tk.sid = null; continue;
@@ -119,7 +121,7 @@ const AI = {
       if (cur && tk.sid != null) load.set(tk.sid, Math.max(0, (load.get(tk.sid) || 1) - 1));
       if (f === 'rev' && D.focus >= 0.5) { // la revuelta avanza como una sola marea hacia un objetivo común
         const obj = AI.revObjective(g, f, mine, known, str);
-        if (obj) { const pt = AI.sectorPoint(g, obj, gr.id); Orders.issue(g, [gr], { t: calm ? 'move' : 'fight', x: pt[0], y: pt[1], face: AI.faceAt(g, f, pt, known) }, false); tk.kind = 'capture'; tk.sid = obj.id; tk.t = g.t; }
+        if (obj) { const pt = AI.sectorPoint(g, obj, gr.id); AI.revOrder(g, gr, { t: calm ? 'move' : 'fight', x: pt[0], y: pt[1], face: AI.faceAt(g, f, pt, known) }); tk.kind = 'capture'; tk.sid = obj.id; tk.t = g.t; }
         continue;
       }
       let bs = null, bsc = -1e9;
@@ -128,6 +130,7 @@ const AI = {
         let sc = (s.bonus === 'clave' || s.inst ? 2.2 : 1) + Locs.aiW(g, s, f);
         if (s.owner === f) { if (!s.contested && !(s.decay && s.p < 60)) continue; sc += s.contested ? 2.5 : 1.2; } else if (s.owner === foe) sc += 0.8; else sc += 0.5; // propio: en disputa o perdiéndose por abandono
         if (s.assigned && f === 'pol') sc += 2;
+        if (f === 'pol' && g.deleg && g.deleg.cur) { const C = g.deleg.cur; if (C.k === 'trafico' && C.sid === s.id) sc += 4; if (C.k === 'sede' && (g.locs || []).some(L => L.kind === 'gov' && L.sid === s.id)) sc += 3.5; }
         if (calm && s.owner === foe) continue;
         if (desalT === s.id) sc += f === 'pol' ? 6 : 3;
         const d = dist(gr.x / TILE, gr.y / TILE, s.cx, s.cy); sc -= d / 55;
@@ -139,8 +142,8 @@ const AI = {
       if (bs) { let pt = AI.sectorPoint(g, bs, gr.id), ot = 'fight';
         if (Pz && Pz.contain && bs.owner === foe && desalT !== bs.id && bs.pres && bs.pres[foe] > 0) { const sp2 = F.spawns[0], cx = (bs.cx + .5) * TILE, cy = (bs.cy + .5) * TILE, a = Math.atan2((sp2.ty + .5) * TILE - cy, (sp2.tx + .5) * TILE - cx);
           const nf = Nav.nearestFree(g, Math.floor((cx + Math.cos(a) * 80) / TILE), Math.floor((cy + Math.sin(a) * 80) / TILE), 5); if (nf) { pt = [(nf[0] + .5) * TILE, (nf[1] + .5) * TILE]; ot = 'move'; } }
-        if (calm) ot = 'move';
-        Orders.issue(g, [gr], { t: ot, x: pt[0], y: pt[1], face: AI.faceAt(g, f, pt, known) }, false); tk.kind = 'capture'; tk.sid = bs.id; tk.t = g.t; load.set(bs.id, (load.get(bs.id) || 0) + 1); }
+        if (calm || (f === 'pol' && g.deleg && g.deleg.cur && (g.deleg.cur.k === 'nocarga' || g.deleg.cur.k === 'imagen' && Npc.near(g, 'prensa', pt[0], pt[1], NPCS.pressR)))) ot = 'move';
+        if (f === 'rev') AI.revOrder(g, gr, { t: ot, x: pt[0], y: pt[1], face: AI.faceAt(g, f, pt, known) }); else Orders.issue(g, [gr], { t: ot, x: pt[0], y: pt[1], face: AI.faceAt(g, f, pt, known) }, false); tk.kind = 'capture'; tk.sid = bs.id; tk.t = g.t; load.set(bs.id, (load.get(bs.id) || 0) + 1); }
     }
     AI.extras(g, f, mine, combat, known, D, calm);
     // apoyo: acompañar al grupo que más lo necesita
@@ -155,6 +158,21 @@ const AI = {
     }
   },
   asm(g) { return ASSEMBLIES[g.fac.rev.aiState.asm] || ASSEMBLIES.combativa; },
+  // ¿sale caro cargar contra este grupo ahora? (directriz de la Delegación, prensa o fotógrafa delante, sentada sin aviso cumplido)
+  restrain(g, gr, tgt) { if (gr.fac !== 'pol' || !tgt) return false; if (g.cfg.diff === 'facil' && g.rng.next() < 0.5) return false;
+    if (g.phase && g.phase.k === 'desal' && !g.phase.result && g.phase.target != null && sectorAtPx(g, tgt.x, tgt.y) === g.sectors[g.phase.target]) return false; // orden de desalojo: se entra
+    const C = g.deleg && g.deleg.cur; if (C && C.k === 'nocarga') return true;
+    const press = Npc.near(g, 'prensa', tgt.x, tgt.y, NPCS.pressR); if (press && (C && C.k === 'imagen' || tgt.sit)) return true;
+    const ch = g.chars, n = ch && ch.nid != null && (g.npcs || []).find(q => q.id === ch.nid); if (n && dist2(n.x, n.y, tgt.x, tgt.y) < 40 * 40) return true;
+    if (tgt.sit && !(Protocol.legal && Protocol.legal(g))) return true;
+    return false; },
+  // contener: ponerse a distancia, mirando al grupo, sin golpear
+  contain(g, gr, tgt, tk) { const a = Math.atan2(gr.y - tgt.y, gr.x - tgt.x), nf = Nav.nearestFree(g, Math.floor((tgt.x + Math.cos(a) * 75) / TILE), Math.floor((tgt.y + Math.sin(a) * 75) / TILE), 4);
+    if (nf && dist(gr.x, gr.y, (nf[0] + .5) * TILE, (nf[1] + .5) * TILE) > 18 && !(tk.kind === 'restrain' && g.t - tk.t < 6)) Orders.issue(g, [gr], { t: 'move', x: (nf[0] + .5) * TILE, y: (nf[1] + .5) * TILE, face: Math.atan2(tgt.y - gr.y, tgt.x - gr.x) }, false);
+    tk.kind = 'restrain'; tk.t = g.t; tk.sid = null; },
+  // revuelta: a los manifestantes se les propone; si la asamblea no está para votar, la orden va directa (y tarda en correr)
+  revOrder(g, gr, o) { if (gr.fac === 'rev' && gr.type === 'manif' && Asamblea.on(g) && Crowd.mass(gr) && !((gr.asmCD || 0) > g.t) && (o.t === 'move' || o.t === 'fight') && o.x != null) { Asamblea.propose(g, [gr], o.t === 'fight' ? 'carga' : 'marcha', o.x, o.y); return; }
+    Orders.issue(g, [gr], o, false); },
   // comportamientos tácticos extra: formaciones según la situación, flanqueo, dividir la marcha, diluirse y empujar contenedores
   extras(g, f, mine, combat, known, D, calm) {
     const st = g.fac[f].aiState, vis = known.filter(k => k.vis);
@@ -186,7 +204,14 @@ const AI = {
     if (f !== 'rev') return;
     const F = g.fac.rev;
     // convocar a la gente hacia el sector objetivo
-    if (g.arr && !Arrive.can(g) && F.res.a >= 70 && st.obj != null && g.rng.next() < 0.3) { const H = Sectors.heartPx(g.sectors[st.obj]); Arrive.convoke(g, H[0], H[1]); }
+    if (g.arr && !Arrive.can(g) && F.res.a >= 70 && g.rng.next() < 0.3) { const HC = g.hot2 && g.hot2.cur, tg = HC ? [HC.x, HC.y] : st.obj != null ? Sectors.heartPx(g.sectors[st.obj]) : (() => { const big = mine.filter(q => q.type === 'manif').sort((a, b) => tot(b) - tot(a))[0]; return big ? [big.x, big.y] : null; })(); if (tg) Arrive.convoke(g, tg[0], tg[1]); }
+    // ante las cámaras y con la policía cerca, cualquier asamblea se sienta: una carga ahí le sale cara a la policía
+    if (Asamblea.on(g)) for (const gr of mine) { if (gr.type !== 'manif' || gr.trapped) continue; let pol = 1e9; for (const k of vis) pol = Math.min(pol, dist(k.x, k.y, gr.x, gr.y));
+      if (!gr.sit && pol < 120 && gr.combatT <= 0 && gr.morale > 35 && Npc.near(g, 'prensa', gr.x, gr.y, NPCS.pressR)) { Act.sit(g, [gr], true); gr.aiSitT = g.t; }
+      else if (gr.sit && gr.aiSitT && (pol > 240 || gr.morale < 25) && g.t - gr.aiSitT > 20) { Act.sit(g, [gr], false); gr.aiSitT = 0; } }
+    // la portavoz no va en primera línea: si su grupo tiene la policía encima, se repliega
+    { const pm = Chars.port(g), pg = pm && pm.g; if (pg && !pg.dead && pg.fac === 'rev' && !pg.sit && !pg.trapped) { let pol = 1e9; for (const k of vis) pol = Math.min(pol, dist(k.x, k.y, pg.x, pg.y));
+      const tk = st.tasks[pg.id] || (st.tasks[pg.id] = { kind: null, t: 0 }); if (pol < 90 && tk.kind !== 'portSafe') { const safe = AI.safePoint(g, f, pg, known); if (safe) { Orders.issue(g, [pg], { t: 'move', x: safe[0], y: safe[1] }, false); tk.kind = 'portSafe'; tk.t = g.t; tk.sid = null; } } else if (tk.kind === 'portSafe' && pol > 200) tk.kind = null; } }
     // asamblea pacifista: sentada cuando llega la policía a un sector propio; se levanta cuando se va
     if (AI.asm(g).manifStance) for (const gr of mine) { if (gr.type !== 'manif') continue; let pol = 1e9; for (const k of vis) pol = Math.min(pol, dist(k.x, k.y, gr.x, gr.y)); const S = sectorAtPx(g, gr.x, gr.y);
       if (!gr.sit && pol < 110 && S && S.owner === 'rev' && gr.combatT <= 0) Act.sit(g, [gr], true); else if (gr.sit && pol > 220) Act.sit(g, [gr], false); }

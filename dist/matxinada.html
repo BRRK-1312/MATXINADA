@@ -1271,7 +1271,7 @@ function createGame(cfg, vm) {
   g.opinion = Cx.on(g, 'opinion') ? OPINION.start : null; g.detained = 0; Hot.init(g); City.init(g); Protocol.init(g);
   setup(g);
   Locs.setup(g); Sim.recalcCaps(g);
-  Npc.init(g); Rumor.init(g); Arrive.init(g); Press.init(g); Chars.init(g); Deleg.init(g);
+  Npc.init(g); Rumor.init(g); Arrive.init(g); Press.init(g); Dem.init(g); Chars.init(g); Deleg.init(g); Pulso.init(g);
   if (g.deleg && g.objectives && !cfg.mission) g.objectives.push({ fac: 'pol', text: gg => gg.deleg.cur ? 'Delegación del Gobierno: ' + Deleg.text(gg) : 'Delegación del Gobierno: directrices cumplidas ' + gg.deleg.ok + ' · desautorizaciones ' + gg.deleg.ko });
   if (g.arr && g.objectives && !g.cfg.spect) g.objectives.unshift({ fac: 'all', text: gg => Info.text(gg) });
   if (g.objectives && cfg.mode !== 'demo' && g.opinion != null) g.objectives.push({ fac: 'all', text: gg => 'Opinión pública: ' + Math.round(gg.opinion) + ' (' + Opinion.label(gg) + ')' });
@@ -2154,7 +2154,7 @@ const Sim = {
         let foe = false; Sim.near(g, cx, cy, 56, e => { if (e.fac !== gr.fac) { foe = true; return false; } }); if (!foe) { bd = d; best = s; } }
       if (best) { Orders.issue(g, [gr], { t: 'build', sid: best.id, auto: true }, false);
         if (gr.fac === g.cfg.faction && g.t - (g.lastRepairNote || -99) > 30) { g.lastRepairNote = g.t; Sim.note(g, UNIT_TYPES[gr.type].name + ' reparan ' + STRUCT_TYPES[best.type].name.toLowerCase() + ' por su cuenta', 'info', gr.fac, { x: (best.x + best.w / 2) * TILE, y: (best.y + best.h / 2) * TILE }); } } }
-    Opinion.tick(g); Hot.update(g); JEvents.update(g); Arrive.update(g); Shift.update(g); if (g.tick % 90 === 0) Drift.update(g); Info.update(g); Press.update(g); Chars.update(g); Deleg.update(g); City.update(g); Locs.tick(g); Npc.shops(g); Rumor.update(g); Plan.update(g);
+    Opinion.tick(g); Hot.update(g); JEvents.update(g); Arrive.update(g); Shift.update(g); if (g.tick % 90 === 0) Drift.update(g); Info.update(g); Press.update(g); Pulso.update(g); Chars.update(g); Deleg.update(g); City.update(g); Locs.tick(g); Npc.shops(g); Rumor.update(g); Plan.update(g);
     Phase.update(g); Returns.update(g); Encap.check(g); Weather.update(g); Pickup.update(g); Auto.update(g);
     for (const gr of g.groups) if (!gr.dead && gr.type === 'manif' && gr.combatT <= 0 && g.rng.next() < 0.05) { const m = gr.members[(g.rng.next() * gr.members.length) | 0]; if (m && !m.down) Traces.add(g, 'flyer', m.x, m.y); }
     for (const f of ['rev', 'pol']) if (g.fac[f].droneCD > 0) g.fac[f].droneCD -= 1;
@@ -3266,7 +3266,7 @@ const Locs = {
     const at = { x: L.x, y: L.y }, nm = LOC_KINDS[L.kind].name; Sim.note(g, 'Abre sus puertas: ' + nm + ' (' + S.name + ')', 'good', 'rev', at); Sim.note(g, 'La revuelta abre un local: ' + nm + ' (' + S.name + ')', 'warn', 'pol', at);
     Timeline.ev(g, 'loc', nm + ': abre', 'rev', L.x, L.y); Sfx.play('cheer', L.x, L.y); Sim.recalcCaps(g); Tips.show(g, 'locOpen'); },
   close(g, L) { if (L.st !== 'open' || LOC_KINDS[L.kind].fac !== 'rev') return; L.kind = null; L.st = 'free'; L.ev = 0; Sim.recalcCaps(g); },
-  evict(g, L) { const S = g.sectors[L.sid], K = LOC_KINDS[L.kind], at = { x: L.x, y: L.y }, verb = K.legal || L.kind === 'radio' ? 'precintado' : 'desalojado';
+  evict(g, L) { Dem.onEvict(g, L); const S = g.sectors[L.sid], K = LOC_KINDS[L.kind], at = { x: L.x, y: L.y }, verb = K.legal || L.kind === 'radio' ? 'precintado' : 'desalojado';
     Opinion.add(g, K.legal ? (Locs.writOn(g, L) ? LOC.writOp : LOC.sealOp) : LOC.evictOp, K.legal ? 'precinto de locales' : 'desalojos', L.x, L.y); L.writT = 0; L.writNote = false; const F = g.fac.pol; F.stats.locEvict = (F.stats.locEvict || 0) + 1;
     Sim.note(g, K.name + ' (' + S.name + '): ' + verb + ' por la policía', 'bad', 'rev', at); Sim.note(g, K.name + ' (' + S.name + '): ' + verb, 'good', 'pol', at); Timeline.ev(g, 'loc', K.name + ': ' + verb, 'pol', L.x, L.y);
     L.kind = null; L.st = 'free'; L.ev = 0; L.blocked = false; L.lockT = g.t + LOC.lock; Sim.recalcCaps(g); },
@@ -3417,6 +3417,7 @@ function victoryObjectives(g) {
     g.winFn = gg => Press.result(gg);
     return [
       { fac: 'all', text: gg => gg.press ? 'Reivindicación: ' + Press.dem(gg).name : '' },
+      { fac: 'all', text: gg => Dem.objText(gg) },
       { fac: 'rev', text: gg => gg.press ? 'Revuelta: llevar la presión política a 100 (ahora ' + Math.round(gg.press.pres) + ')' : '' },
       { fac: 'pol', text: gg => gg.press ? 'Policía: llevar la normalidad a 100 (ahora ' + Math.round(gg.press.norm) + ')' : '' },
       { fac: 'all', text: gg => 'Al acabar el tiempo gana quien tenga más (quedan ' + fmtTime(Math.max(0, Press.limit(gg) - gg.t)) + ')' },
@@ -3851,6 +3852,20 @@ const Campaign = {
 // =====================================================================
 // TUTORIAL INTERACTIVO
 // =====================================================================
+// consecuencias de golpear aquí, antes de dar la orden
+const Cons = {
+  list(g, P, x, y, tgt) { const out = [], E = enemyOf(P); if (!tgt) { let bd = 70 * 70; for (const q of g.groups) if (!q.dead && q.fac === E && (q.vis[P] || g.seeAll)) { const d = dist2(q.x, q.y, x, y); if (d < bd) { bd = d; tgt = q; } } }
+    const tx = tgt ? tgt.x : x, ty = tgt ? tgt.y : y, press = Npc.near(g, 'prensa', tx, ty, NPCS.pressR), C = g.deleg && g.deleg.cur;
+    if (P === 'pol') {
+      if (C && C.k === 'nocarga') out.push('La Delegación ha pedido no cargar: te desautorizará (−30 de presupuesto)');
+      if (C && C.k === 'imagen' && press) out.push('La Delegación ha pedido no cargar ante la prensa: te desautorizará');
+      const ch = g.chars, n = ch && ch.nid != null && (g.npcs || []).find(q => q.id === ch.nid); if (n && dist2(n.x, n.y, tx, ty) < 60 * 60) out.push('La fotógrafa ' + ch.foto + ' está ahí: escándalo (opinión +4 para la revuelta)');
+      if (tgt && tgt.sit) out.push('Carga contra una sentada: la ciudad se pondrá del lado de la revuelta');
+      if (g.esc && !Protocol.legal(g)) out.push('Sin aviso de disolución cumplido: la carga cuesta opinión'); }
+    else if (g.phase && g.phase.k === 'conc' && !g.phase.first) out.push('Golpear primero en la concentración: la policía sube la alerta y la opinión se vuelve en contra');
+    if (press) out.push('Prensa delante: lo que pase aquí pesa el doble en la opinión');
+    return out; },
+};
 const Tutorial = {
   steps: [
     { text: 'Haz <b>clic izquierdo</b> sobre unos manifestantes (figuras de colores) para seleccionar su grupo. También puedes pulsar su <b>retrato</b> en la barra de abajo.', check: g => g.sel.length > 0 },
@@ -3945,8 +3960,9 @@ const AI = {
       if (st.feint && st.feint.gid === gr.id && g.t < st.feint.until) continue; // amago en curso
       if (tk.kind === 'stopguard' && g.t - tk.t < 90 && gr.combatT <= 0) continue; // cortando un acceso
       if (tk.kind === 'flank' && g.t - tk.t < 14 && gr.morale > D.retreatMorale + 10) continue; // rodeando para atacar por el flanco
+      if (tk.kind === 'portSafe' && g.t - tk.t < 20) continue; // poniendo a salvo a la portavoz
       // comisario agresivo: persigue a los grupos que vacilan
-      if (Pz && Pz.hunt && (gr.type === 'movil' || gr.type === 'agentes') && gr.combatT <= 0 && !calm) { let w = null, wd = 260; for (const k of known) if (k.vis && k.g.morale < 40) { const d = dist(k.x, k.y, gr.x, gr.y); if (d < wd) { wd = d; w = k; } }
+      if (Pz && Pz.hunt && (gr.type === 'movil' || gr.type === 'agentes') && gr.combatT <= 0 && !calm) { let w = null, wd = 260; for (const k of known) if (k.vis && k.g.morale < 40 && !AI.restrain(g, gr, k.g)) { const d = dist(k.x, k.y, gr.x, gr.y); if (d < wd) { wd = d; w = k; } }
         if (w) { if (!(gr.orders[0] && gr.orders[0].gid === w.g.id)) Orders.issue(g, [gr], { t: 'attack', gid: w.g.id }, false); tk.kind = 'hunt'; tk.t = g.t; continue; } }
       // manifestantes: evitan el choque y se quedan donde pueden sumar gente
       if (gr.type === 'manif') {
@@ -3975,6 +3991,7 @@ const AI = {
         for (const o of mine) if (dist(o.x, o.y, best.x, best.y) < 90) ours += str(o);
         for (const k of known) if (dist(k.x, k.y, best.x, best.y) < 70) theirs += str(k.g) * (k.n / Math.max(1, k.g.alive));
         if (ours >= theirs * (1.1 - D.focus * 0.35) * (Pz ? Pz.engage : f === 'rev' ? AI.asm(g).engage : 1)) {
+          if (f === 'pol' && gr.combatT <= 0 && AI.restrain(g, gr, best.g)) { AI.contain(g, gr, best.g, tk); continue; }
           if (best.vis) { if (!(gr.orders[0] && gr.orders[0].t === 'attack' && gr.orders[0].gid === best.g.id)) Orders.issue(g, [gr], { t: 'attack', gid: best.g.id }, false); }
           else Orders.issue(g, [gr], { t: 'fight', x: best.x, y: best.y }, false);
           tk.kind = 'engage'; tk.t = g.t; tk.sid = null; continue;
@@ -3990,7 +4007,7 @@ const AI = {
       if (cur && tk.sid != null) load.set(tk.sid, Math.max(0, (load.get(tk.sid) || 1) - 1));
       if (f === 'rev' && D.focus >= 0.5) { // la revuelta avanza como una sola marea hacia un objetivo común
         const obj = AI.revObjective(g, f, mine, known, str);
-        if (obj) { const pt = AI.sectorPoint(g, obj, gr.id); Orders.issue(g, [gr], { t: calm ? 'move' : 'fight', x: pt[0], y: pt[1], face: AI.faceAt(g, f, pt, known) }, false); tk.kind = 'capture'; tk.sid = obj.id; tk.t = g.t; }
+        if (obj) { const pt = AI.sectorPoint(g, obj, gr.id); AI.revOrder(g, gr, { t: calm ? 'move' : 'fight', x: pt[0], y: pt[1], face: AI.faceAt(g, f, pt, known) }); tk.kind = 'capture'; tk.sid = obj.id; tk.t = g.t; }
         continue;
       }
       let bs = null, bsc = -1e9;
@@ -3999,6 +4016,7 @@ const AI = {
         let sc = (s.bonus === 'clave' || s.inst ? 2.2 : 1) + Locs.aiW(g, s, f);
         if (s.owner === f) { if (!s.contested && !(s.decay && s.p < 60)) continue; sc += s.contested ? 2.5 : 1.2; } else if (s.owner === foe) sc += 0.8; else sc += 0.5; // propio: en disputa o perdiéndose por abandono
         if (s.assigned && f === 'pol') sc += 2;
+        if (f === 'pol' && g.deleg && g.deleg.cur) { const C = g.deleg.cur; if (C.k === 'trafico' && C.sid === s.id) sc += 4; if (C.k === 'sede' && (g.locs || []).some(L => L.kind === 'gov' && L.sid === s.id)) sc += 3.5; }
         if (calm && s.owner === foe) continue;
         if (desalT === s.id) sc += f === 'pol' ? 6 : 3;
         const d = dist(gr.x / TILE, gr.y / TILE, s.cx, s.cy); sc -= d / 55;
@@ -4010,8 +4028,8 @@ const AI = {
       if (bs) { let pt = AI.sectorPoint(g, bs, gr.id), ot = 'fight';
         if (Pz && Pz.contain && bs.owner === foe && desalT !== bs.id && bs.pres && bs.pres[foe] > 0) { const sp2 = F.spawns[0], cx = (bs.cx + .5) * TILE, cy = (bs.cy + .5) * TILE, a = Math.atan2((sp2.ty + .5) * TILE - cy, (sp2.tx + .5) * TILE - cx);
           const nf = Nav.nearestFree(g, Math.floor((cx + Math.cos(a) * 80) / TILE), Math.floor((cy + Math.sin(a) * 80) / TILE), 5); if (nf) { pt = [(nf[0] + .5) * TILE, (nf[1] + .5) * TILE]; ot = 'move'; } }
-        if (calm) ot = 'move';
-        Orders.issue(g, [gr], { t: ot, x: pt[0], y: pt[1], face: AI.faceAt(g, f, pt, known) }, false); tk.kind = 'capture'; tk.sid = bs.id; tk.t = g.t; load.set(bs.id, (load.get(bs.id) || 0) + 1); }
+        if (calm || (f === 'pol' && g.deleg && g.deleg.cur && (g.deleg.cur.k === 'nocarga' || g.deleg.cur.k === 'imagen' && Npc.near(g, 'prensa', pt[0], pt[1], NPCS.pressR)))) ot = 'move';
+        if (f === 'rev') AI.revOrder(g, gr, { t: ot, x: pt[0], y: pt[1], face: AI.faceAt(g, f, pt, known) }); else Orders.issue(g, [gr], { t: ot, x: pt[0], y: pt[1], face: AI.faceAt(g, f, pt, known) }, false); tk.kind = 'capture'; tk.sid = bs.id; tk.t = g.t; load.set(bs.id, (load.get(bs.id) || 0) + 1); }
     }
     AI.extras(g, f, mine, combat, known, D, calm);
     // apoyo: acompañar al grupo que más lo necesita
@@ -4026,6 +4044,21 @@ const AI = {
     }
   },
   asm(g) { return ASSEMBLIES[g.fac.rev.aiState.asm] || ASSEMBLIES.combativa; },
+  // ¿sale caro cargar contra este grupo ahora? (directriz de la Delegación, prensa o fotógrafa delante, sentada sin aviso cumplido)
+  restrain(g, gr, tgt) { if (gr.fac !== 'pol' || !tgt) return false; if (g.cfg.diff === 'facil' && g.rng.next() < 0.5) return false;
+    if (g.phase && g.phase.k === 'desal' && !g.phase.result && g.phase.target != null && sectorAtPx(g, tgt.x, tgt.y) === g.sectors[g.phase.target]) return false; // orden de desalojo: se entra
+    const C = g.deleg && g.deleg.cur; if (C && C.k === 'nocarga') return true;
+    const press = Npc.near(g, 'prensa', tgt.x, tgt.y, NPCS.pressR); if (press && (C && C.k === 'imagen' || tgt.sit)) return true;
+    const ch = g.chars, n = ch && ch.nid != null && (g.npcs || []).find(q => q.id === ch.nid); if (n && dist2(n.x, n.y, tgt.x, tgt.y) < 40 * 40) return true;
+    if (tgt.sit && !(Protocol.legal && Protocol.legal(g))) return true;
+    return false; },
+  // contener: ponerse a distancia, mirando al grupo, sin golpear
+  contain(g, gr, tgt, tk) { const a = Math.atan2(gr.y - tgt.y, gr.x - tgt.x), nf = Nav.nearestFree(g, Math.floor((tgt.x + Math.cos(a) * 75) / TILE), Math.floor((tgt.y + Math.sin(a) * 75) / TILE), 4);
+    if (nf && dist(gr.x, gr.y, (nf[0] + .5) * TILE, (nf[1] + .5) * TILE) > 18 && !(tk.kind === 'restrain' && g.t - tk.t < 6)) Orders.issue(g, [gr], { t: 'move', x: (nf[0] + .5) * TILE, y: (nf[1] + .5) * TILE, face: Math.atan2(tgt.y - gr.y, tgt.x - gr.x) }, false);
+    tk.kind = 'restrain'; tk.t = g.t; tk.sid = null; },
+  // revuelta: a los manifestantes se les propone; si la asamblea no está para votar, la orden va directa (y tarda en correr)
+  revOrder(g, gr, o) { if (gr.fac === 'rev' && gr.type === 'manif' && Asamblea.on(g) && Crowd.mass(gr) && !((gr.asmCD || 0) > g.t) && (o.t === 'move' || o.t === 'fight') && o.x != null) { Asamblea.propose(g, [gr], o.t === 'fight' ? 'carga' : 'marcha', o.x, o.y); return; }
+    Orders.issue(g, [gr], o, false); },
   // comportamientos tácticos extra: formaciones según la situación, flanqueo, dividir la marcha, diluirse y empujar contenedores
   extras(g, f, mine, combat, known, D, calm) {
     const st = g.fac[f].aiState, vis = known.filter(k => k.vis);
@@ -4057,7 +4090,14 @@ const AI = {
     if (f !== 'rev') return;
     const F = g.fac.rev;
     // convocar a la gente hacia el sector objetivo
-    if (g.arr && !Arrive.can(g) && F.res.a >= 70 && st.obj != null && g.rng.next() < 0.3) { const H = Sectors.heartPx(g.sectors[st.obj]); Arrive.convoke(g, H[0], H[1]); }
+    if (g.arr && !Arrive.can(g) && F.res.a >= 70 && g.rng.next() < 0.3) { const HC = g.hot2 && g.hot2.cur, tg = HC ? [HC.x, HC.y] : st.obj != null ? Sectors.heartPx(g.sectors[st.obj]) : (() => { const big = mine.filter(q => q.type === 'manif').sort((a, b) => tot(b) - tot(a))[0]; return big ? [big.x, big.y] : null; })(); if (tg) Arrive.convoke(g, tg[0], tg[1]); }
+    // ante las cámaras y con la policía cerca, cualquier asamblea se sienta: una carga ahí le sale cara a la policía
+    if (Asamblea.on(g)) for (const gr of mine) { if (gr.type !== 'manif' || gr.trapped) continue; let pol = 1e9; for (const k of vis) pol = Math.min(pol, dist(k.x, k.y, gr.x, gr.y));
+      if (!gr.sit && pol < 120 && gr.combatT <= 0 && gr.morale > 35 && Npc.near(g, 'prensa', gr.x, gr.y, NPCS.pressR)) { Act.sit(g, [gr], true); gr.aiSitT = g.t; }
+      else if (gr.sit && gr.aiSitT && (pol > 240 || gr.morale < 25) && g.t - gr.aiSitT > 20) { Act.sit(g, [gr], false); gr.aiSitT = 0; } }
+    // la portavoz no va en primera línea: si su grupo tiene la policía encima, se repliega
+    { const pm = Chars.port(g), pg = pm && pm.g; if (pg && !pg.dead && pg.fac === 'rev' && !pg.sit && !pg.trapped) { let pol = 1e9; for (const k of vis) pol = Math.min(pol, dist(k.x, k.y, pg.x, pg.y));
+      const tk = st.tasks[pg.id] || (st.tasks[pg.id] = { kind: null, t: 0 }); if (pol < 90 && tk.kind !== 'portSafe') { const safe = AI.safePoint(g, f, pg, known); if (safe) { Orders.issue(g, [pg], { t: 'move', x: safe[0], y: safe[1] }, false); tk.kind = 'portSafe'; tk.t = g.t; tk.sid = null; } } else if (tk.kind === 'portSafe' && pol > 200) tk.kind = null; } }
     // asamblea pacifista: sentada cuando llega la policía a un sector propio; se levanta cuando se va
     if (AI.asm(g).manifStance) for (const gr of mine) { if (gr.type !== 'manif') continue; let pol = 1e9; for (const k of vis) pol = Math.min(pol, dist(k.x, k.y, gr.x, gr.y)); const S = sectorAtPx(g, gr.x, gr.y);
       if (!gr.sit && pol < 110 && S && S.owner === 'rev' && gr.combatT <= 0) Act.sit(g, [gr], true); else if (gr.sit && pol > 220) Act.sit(g, [gr], false); }
@@ -4802,7 +4842,7 @@ const R = {
     Photo.grab(g, ox, oy, vw, vh); // foto de prensa: antes de marcadores e interfaz
     // marcadores de sector
     for (const s of g.sectors) R.drawSectorMarker(b, g, s, inView);
-    Locs.draw(b, g, inView); Hot.draw(b, g, inView); Arrive.draw(b, g, inView); if (g.rumor && !g.demo) Rumor.draw(b, g, inView); if (g.h && g.h.route) R.drawRoute(b, g);
+    Locs.draw(b, g, inView); Hot.draw(b, g, inView); Arrive.draw(b, g, inView); Dem.draw(b, g, inView); if (g.rumor && !g.demo) Rumor.draw(b, g, inView); if (g.h && g.h.route) R.drawRoute(b, g);
     // niebla: celdas no visibles
     if (Settings.v.fog && !g.demo && !g.editor && !g.seeAll) {
       const v = g.fac[P].vis; const cs = VIS_CELL * TILE; b.fillStyle = 'rgba(8,6,16,0.32)';
@@ -5283,7 +5323,7 @@ const UI = {
     UI.refresh();
   },
   // qué hará el clic derecho en este punto (lo usan el cursor, el recuadro de información y la orden)
-  intentAt(wx, wy) {
+  intentAt(wx, wy) { // (las consecuencias de un ataque las añade Cons.list en el tooltip)
     const P = G.cfg.faction; const sel = UI.ownSel(); if (!sel.length) return null;
     const builders = sel.filter(gr => UNIT_TYPES[gr.type].builder), nm = t => UNIT_TYPES[t].name;
     const em = UI.pickMember(wx, wy, enemyOf(P), 8);
@@ -5831,7 +5871,8 @@ const UI = {
       const tx = Math.floor(wx / TILE), ty = Math.floor(wy / TILE); if (tx >= 0 && ty >= 0 && tx < G.md.W && ty < G.md.H) { const rn = G.md.roadName[ty * G.md.W + tx]; if (rn >= 0) h += '<br><span class="dim">' + escapeHtml(G.md.names[rn]) + '</span>'; }
     }
     { const HL = UI.hoverGroup ? null : Locs.pick(G, wx, wy); UI.hoverLoc = HL; if (HL) h = '<b>' + escapeHtml(Locs.label(HL)) + '</b> · ' + escapeHtml(Locs.stateText(G, HL)) + '<br><span class="dim">' + (UI.ownSel().length ? 'Clic derecho: llevar el grupo a la puerta' : 'Clic para ver el edificio') + '</span>' + (h ? '<br>' + h : ''); }
-    if (UI.intent && UI.intent.k !== 'move') h = '<b class="warn">Clic derecho: ' + escapeHtml(UI.intent.label) + '</b>' + (h ? '<br>' + h : '');
+    if (UI.intent && UI.intent.k !== 'move') { const cw = UI.intent.k === 'attack' ? Cons.list(G, G.cfg.faction, wx, wy, UI.intent.em && UI.intent.em.g) : [];
+      h = '<b class="warn">Clic derecho: ' + escapeHtml(UI.intent.label) + '</b>' + cw.map(t => '<br><span class="neg">⚠ ' + escapeHtml(t) + '</span>').join('') + (h ? '<br>' + h : ''); }
     if (!h) { tt.hidden = true; return; }
     tt.hidden = false; if (tt._h !== h) { tt.innerHTML = h; tt._h = h; }
     tt.style.left = Math.min(UI.mouseS[0] + 16, window.innerWidth - tt.offsetWidth - 8) + 'px'; tt.style.top = Math.min(UI.mouseS[1] + 18, window.innerHeight - tt.offsetHeight - 8) + 'px';
@@ -6044,7 +6085,7 @@ const Saves = {
         props: g.props.map(p => [p.id, Math.round(p.hp), p.state, p.dis || 0, p.x, p.y, p.loot == null ? -1 : p.loot, p.looted || 0]),
         debris: g.debris, decals: g.decals, fires: g.fires, clouds: g.clouds,
         tutorial: g.tutorial ? { step: g.tutorial.step, flags: g.tutorial.flags, done: g.tutorial.done, t9: g.tutorial.t9 || 0, entered: !!g.tutorial.entered } : null,
-        phase: g.phase || null, press: g.press || null, chars: g.chars || null, deleg: g.deleg || null, clockStart: g.clockStart, h: g.h || null, rumor: g.rumor || null, npcs: (g.npcs || []).map(n => ({ id: n.id, k: n.k, x: n.x, y: n.y, dir: n.dir, var: n.var })), medicSaved: g.medicSaved || 0, jLast: g.jLast == null ? null : g.jLast, esc: g.esc || null, city: g.city || null, opinion: g.opinion, detained: g.detained || 0, hot2: g.hot2 || null, hotWins: g.hotWins || null, opLog: g.opLog || null, returns: g.returns || [], drone: g.drone || null, night: g.night || 0, tl: g.tl || null, hs: g.hs || null, weather: g.weather || null, drops: g.drops || [], ground: g.ground || [],
+        phase: g.phase || null, press: g.press || null, chars: g.chars || null, deleg: g.deleg || null, pulso: g.pulso || null, clockStart: g.clockStart, h: g.h || null, rumor: g.rumor || null, npcs: (g.npcs || []).map(n => ({ id: n.id, k: n.k, x: n.x, y: n.y, dir: n.dir, var: n.var })), medicSaved: g.medicSaved || 0, jLast: g.jLast == null ? null : g.jLast, esc: g.esc || null, city: g.city || null, opinion: g.opinion, detained: g.detained || 0, hot2: g.hot2 || null, hotWins: g.hotWins || null, opLog: g.opLog || null, returns: g.returns || [], drone: g.drone || null, night: g.night || 0, tl: g.tl || null, hs: g.hs || null, weather: g.weather || null, drops: g.drops || [], ground: g.ground || [],
         locs: (g.locs || []).map(L => ({ kind: L.kind, st: L.st, want: L.want || null, prog: L.prog, ev: L.ev || 0, pk: L.pk || 0, re: L.re || 0, task: L.task || null, press: L.press || 0, strike: !!L.strike, lockT: L.lockT || 0, writT: L.writT || 0, writNote: !!L.writNote })), strikeT: g.strikeT || 0, arr: g.arr || null, hurt: g.hurt || null, jev: g.jev || null, blackoutT: g.blackoutT || 0, matchT: g.matchT || 0,
       }
     };
@@ -6089,7 +6130,7 @@ const Saves = {
     g.debris = s.debris || []; g.decals = s.decals || []; g.fires = s.fires || []; g.clouds = s.clouds || [];
     if (s.tutorial && g.tutorial) Object.assign(g.tutorial, s.tutorial);
     if (s.h) g.h = s.h; if (s.clockStart != null) g.clockStart = s.clockStart;
-    if (s.rumor !== undefined) g.rumor = s.rumor; if (s.press !== undefined) g.press = s.press; if (s.chars !== undefined) g.chars = s.chars; if (s.deleg !== undefined) g.deleg = s.deleg;
+    if (s.rumor !== undefined) g.rumor = s.rumor; if (s.press !== undefined) g.press = s.press; if (s.chars !== undefined) g.chars = s.chars; if (s.deleg !== undefined) g.deleg = s.deleg; if (s.pulso !== undefined) g.pulso = s.pulso;
     if (s.city) g.city = s.city; if (s.esc) g.esc = s.esc; if (s.npcs) g.npcs = s.npcs.filter(n => NPC_T[n.k]).map(n => Object.assign({ tx: null, ty: null, phase: 0 }, n)); g.medicSaved = s.medicSaved || 0; if (s.jLast != null) g.jLast = s.jLast;
     if (s.opinion != null) g.opinion = s.opinion; g.detained = s.detained || 0; if (s.hot2) g.hot2 = s.hot2; if (s.hotWins) g.hotWins = s.hotWins; g.opLog = s.opLog || {};
     if (s.phase) g.phase = s.phase; if (s.weather) g.weather = s.weather; g.drops = s.drops || []; g.ground = s.ground || []; g.returns = s.returns || []; g.drone = s.drone || null; g.night = s.night || 0; if (s.tl) g.tl = s.tl;
@@ -6901,6 +6942,30 @@ function privatePatios(md) {
 // Lo que no está en la lista se queda en castellano.
 // =====================================================================
 const EU = {
+  'Comitiva judicial': 'Epaitegiko batzordea', 'Batas blancas': 'Txabusina zuriak', 'Tapiado del gaztetxe': 'Gaztetxearen tapiaketa', 'Huelga de conductores': 'Gidarien greba', 'Pleno extraordinario': 'Ezohiko osoko bilkura',
+  'Comitiva judicial: Llega la comitiva judicial al portal de {}: si la policía controla ese sector en 2 minutos, el desahucio se ejecuta; si no, se aplaza': 'Epaitegiko batzordea: batzordea {} aldeko atarira iristen da: poliziak sektore hori 2 minututan kontrolatzen badu, etxegabetzea egiten da; bestela, atzeratu egiten da',
+  'Batas blancas: El personal del ambulatorio sale con sus batas y se suma a la protesta': 'Txabusina zuriak: anbulatorioko langileak txabusinekin irteten dira eta protestara batzen dira',
+  'Tapiado del gaztetxe: Llega una cuadrilla a tapiar el gaztetxe de {}: si la policía controla ese sector en 2 minutos, lo tapian; si no, se van por donde han venido': 'Gaztetxearen tapiaketa: koadrila bat dator {} aldeko gaztetxea tapiatzera: poliziak sektore hori 2 minututan kontrolatzen badu, tapiatu egiten dute; bestela, etorri diren bezala doaz',
+  'Huelga de conductores: Los conductores de autobús paran en solidaridad: mucha gente baja a la calle a pie durante 2 minutos': 'Gidarien greba: autobus-gidariek elkartasunez geldialdia egiten dute: jende asko oinez jaisten da kalera 2 minutuz',
+  'Pleno extraordinario: El Ayuntamiento convoca un pleno extraordinario sobre el plan en {}: quien controle ese sector en 2 minutos se lleva el debate': 'Ezohiko osoko bilkura: Udalak ezohiko osoko bilkura deitzen du planari buruz {} aldean: sektore hori 2 minututan kontrolatzen duenak eramaten du eztabaida',
+  'Desahucio ejecutado en {} (normalidad +10)': 'Etxegabetzea egin da {} aldean (normaltasuna +10)', 'Desahucio aplazado en {}: la comitiva se va sin las llaves (presión +8)': 'Etxegabetzea atzeratu da {} aldean: batzordea giltzarik gabe doa (presioa +8)',
+  'Tapian el gaztetxe de {} (normalidad +10)': '{} aldeko gaztetxea tapiatu dute (normaltasuna +10)', 'La cuadrilla se va: el gaztetxe de {} sigue abierto (presión +8)': 'Koadrila badoa: {} aldeko gaztetxeak irekita jarraitzen du (presioa +8)',
+  'El pleno aprueba el plan entre aplausos de los de siempre (normalidad +10)': 'Osoko bilkurak plana onartzen du betikoen txaloen artean (normaltasuna +10)', 'El pleno se suspende por el ruido de la calle: el plan, en el aire (presión +8)': 'Osoko bilkura bertan behera geratzen da kaleko zaratagatik: plana airean (presioa +8)',
+  'Han desalojado el gaztetxe: la reivindicación se queda sin su casa (presión −12)': 'Gaztetxea hustu dute: aldarrikapena etxerik gabe geratzen da (presioa −12)', 'metro cortado': 'metroa moztuta', 'batas blancas': 'txabusina zuriak',
+  '¡Las llaves se quedan en casa! El gobierno paraliza los desahucios': 'Giltzak etxean geratzen dira! Gobernuak etxegabetzeak geldiarazten ditu', 'El ambulatorio sigue abierto (y con la cola de siempre)': 'Anbulatorioak irekita jarraitzen du (betiko ilararekin)', 'El plan urbanístico, al cajón: la calle gana la partida': 'Hirigintza-plana, tiraderara: kaleak irabazi du partida', 'El gaztetxe se queda: esta noche, concierto de celebración': 'Gaztetxea geratzen da: gaur gauean, ospakizun-kontzertua', 'El billete no sube: el autobús, a precio de ayer': 'Txartela ez da igotzen: autobusa, atzoko prezioan',
+  'Ni sí ni no: se abre una mesa (con café y pastas) sobre {}': 'Ez bai ez ez: mahai bat irekitzen da (kafe eta pastekin): {}', 'Mucho ruido y pocas nueces: la protesta por {} acaba sin acuerdo': 'Zarata handia eta intxaur gutxi: protesta akordiorik gabe amaitzen da ({})', 'Vuelve la calma (y los atascos): se desinfla la protesta por {}': 'Lasaitasuna itzultzen da (eta auto-ilarak): protesta indarra galtzen ari da ({})', 'La policía despeja la calle, pero la ciudad se lo reprocha en el bar': 'Poliziak kalea garbitzen du, baina hiriak tabernan leporatzen dio',
+  'Concierto improvisado': 'Bat-bateko kontzertua', 'Vídeo viral': 'Bideo birala', 'Partido en la tele': 'Partida telebistan', 'Atasco monumental': 'Auto-ilara izugarria', 'Cacerolada': 'Kazerolada', 'Los comerciantes protestan': 'Merkatariek protesta egiten dute', 'Pausa para el bocadillo': 'Ogitartekoaren atsedenaldia', 'Hora punta': 'Puntako ordua',
+  'Concierto improvisado: Una banda del barrio monta un concierto en {}: llega gente de todas partes': 'Bat-bateko kontzertua: auzoko talde batek kontzertua antolatzen du {} aldean: alde guztietatik dator jendea',
+  'Vídeo viral: Un vídeo de la jornada se hace viral: una carga desproporcionada; la ciudad se indigna': 'Bideo birala: eguneko bideo bat biral bihurtu da: karga neurrigabea; hiria haserretu da', 'Vídeo viral: Un vídeo de la jornada se hace viral: unos destrozos sin sentido; la ciudad se harta': 'Bideo birala: eguneko bideo bat biral bihurtu da: zentzurik gabeko suntsipenak; hiria nazkatu da',
+  'Partido en la tele: Juega el equipo de la ciudad: media calle se va al bar a verlo (llega menos gente durante 2 minutos)': 'Partida telebistan: hiriko taldeak jokatzen du: kalearen erdia tabernara doa ikustera (jende gutxiago dator 2 minutuz)',
+  'Atasco monumental: Un atasco bloquea la ronda: las unidades policiales que vienen de camino tardan más': 'Auto-ilara izugarria: auto-ilara batek ingurabidea blokeatzen du: bidean datozen polizia-unitateek gehiago behar dute',
+  'Cacerolada: Los balcones de {} se suman con una cacerolada: la gente se viene arriba': 'Kazerolada: {} aldeko balkoiak kazerolada batekin batzen dira: jendea goian dago',
+  'Los comerciantes protestan: Los comerciantes de {} piden que se abra la calle: la normalidad gana apoyos': 'Merkatariek protesta egiten dute: {} aldeko merkatariek kalea irekitzeko eskatzen dute: normaltasunak babesa irabazten du',
+  'Pausa para el bocadillo: Todo el mundo necesita un respiro: los dos bandos se reorganizan': 'Ogitartekoaren atsedenaldia: denek behar dute arnasaldi bat: bi aldeak berrantolatzen dira',
+  'Hora punta: Llega la hora punta: sale muchísima gente del trabajo y la policía recibe refuerzos. Todo se decide ahora': 'Puntako ordua: puntako ordua iristen da: jende asko irteten da lanetik eta poliziak indargarriak jasotzen ditu. Orain erabakitzen da dena', 'vídeo viral': 'bideo birala',
+  'La Delegación ha pedido no cargar: te desautorizará (−30 de presupuesto)': 'Ordezkaritzak ez kargatzeko eskatu du: desautorizatu egingo zaitu (−30 aurrekontu)', 'La Delegación ha pedido no cargar ante la prensa: te desautorizará': 'Ordezkaritzak prentsaren aurrean ez kargatzeko eskatu du: desautorizatu egingo zaitu',
+  'La fotógrafa {} está ahí: escándalo (opinión +4 para la revuelta)': '{} argazkilaria hor dago: eskandalua (iritzia +4 matxinadarentzat)', 'Carga contra una sentada: la ciudad se pondrá del lado de la revuelta': 'Eserialdi baten aurkako karga: hiria matxinadaren alde jarriko da',
+  'Sin aviso de disolución cumplido: la carga cuesta opinión': 'Desegiteko abisua bete gabe: kargak iritzia kostatzen du', 'Golpear primero en la concentración: la policía sube la alerta y la opinión se vuelve en contra': 'Elkarretaratzean lehenik jotzea: poliziak alerta igotzen du eta iritzia kontra jartzen da', 'Prensa delante: lo que pase aquí pesa el doble en la opinión': 'Prentsa aurrean: hemen gertatzen denak bikoitza balio du iritzian',
   'Primera jornada': 'Lehen eguna', 'Primera jornada (guiada)': 'Lehen eguna (gidatua)', 'Diez minutos guiados con lo esencial: dividir la manifestación, tomar un sector, convocar, proponer a la asamblea, hacer una sentada y subir la presión política. Empieza por aquí.': 'Hamar minutu gidatu funtsezkoarekin: manifestazioa zatitu, sektore bat hartu, deitu, batzarrari proposatu, eserialdia egin eta presio politikoa igo. Hasi hemendik.',
   'Primera jornada completada: ya sabes mover a la gente': 'Lehen eguna osatuta: badakizu jendea mugitzen', 'Sigue los pasos de la primera jornada (# / #)': 'Jarraitu lehen eguneko urratsei (# / #)', 'Primera jornada · paso # / #': 'Lehen eguna · # / # urratsa', 'Glosario': 'Glosarioa', 'Instrucciones completas': 'Argibide guztiak',
   'Presión política (30 min)': 'Presio politikoa (30 min)', 'Presión política, partida corta (12 min)': 'Presio politikoa, partida laburra (12 min)',
@@ -7601,7 +7666,7 @@ const Arrive = {
     for (const s of stops) { s.x = (s.tx + .5) * TILE; s.y = (s.ty + .5) * TILE; s.pool = 0; }
     g.arr = { stops, acc: 0, convT: 0, cx: 0, cy: 0, convCD: 0, flows: [], pools: [], total: 0, noteT: -99 };
     if (g.cfg.mission && g.cfg.faction === 'rev') Sim.note(g, 'Irá llegando gente por los accesos (▸) y el metro (M). Con Convocar, en la página de la Asamblea, la llamas a donde la necesites', 'info', 'rev'); },
-  rate(g) { const A = g.arr, M = City.moment(g); let r = ARR.base * M.k * Opinion.revMult(g) * Phase.recruitMult(g) * Quick.recruitMult(g) * (1 + 0.05 * Math.min(8, sectorsOwned(g, 'rev')));
+  rate(g) { const A = g.arr, M = City.moment(g); let r = ARR.base * M.k * Opinion.revMult(g) * Phase.recruitMult(g) * Quick.recruitMult(g) * (1 + 0.05 * Math.min(8, sectorsOwned(g, 'rev'))) * Pulso.arrK(g);
     if (A.convT > g.t) r *= ARR.convK; if (Protocol.warned(g)) r *= 0.5; if (g.esc && g.esc.lvl >= 3) r *= 0.8; // el miedo también cuenta
     return r; },
   can(g) { const A = g.arr; if (!A) return 'no disponible en este modo'; if (A.convCD > g.t) return 'aún se está difundiendo la anterior (' + Math.ceil(A.convCD - g.t) + ' s)'; if (g.fac.rev.res.a < ARR.convCost) return 'faltan ' + Math.ceil(ARR.convCost - g.fac.rev.res.a) + ' de apoyo'; return null; },
@@ -7687,7 +7752,7 @@ const Info = {
 };
 // heridos: quien cae y no se levanta acaba en el hospital; la ciudad lo nota
 const Hurt = {
-  add(g, m) { if (g.demo) return; const H = g.hurt || (g.hurt = { rev: 0, pol: 0 }); H[m.fac]++;
+  add(g, m) { if (g.demo) return; const H = g.hurt || (g.hurt = { rev: 0, pol: 0 }); H[m.fac]++; Dem.onHurt(g, m);
     if (H[m.fac] % 10 === 0) Opinion.add(g, m.fac === 'rev' ? 0.8 : -0.8, m.fac === 'rev' ? 'heridos entre la gente' : 'agentes heridos', m.x, m.y);
     if (H[m.fac] % 25 === 0) Sim.note(g, H[m.fac] + (m.fac === 'rev' ? ' personas de la revuelta' : ' agentes') + ' han acabado en el hospital', m.fac === g.cfg.faction ? 'bad' : 'info'); },
 };
@@ -7732,9 +7797,9 @@ const Press = {
     const sec = sectorScore(g, 'rev') / total, ps = sectorScore(g, 'pol') / total, inst = g.sectors.filter(q => q.inst && q.owner === 'rev').length;
     const sit = Math.min(3, g.groups.filter(q => !q.dead && q.fac === 'rev' && q.sit).length), locs = (g.locs || []).filter(L => LOC_REV.includes(L.kind) && L.st === 'open').length;
     const up = 0.06 * Math.min(1.2, people / 800) + 0.06 * sec + 0.035 * Math.max(0, op - 50) / 50 + 0.015 * inst + 0.012 * sit + 0.006 * Math.min(4, locs);
-    const down = 0.1 * ps + (g.t > Press.limit(g) / 3 ? 0.015 : 0) /* el cansancio: cuanto más dura, más cuesta mantener la calle */ + (g.t < Press.limit(g) / 10 ? 0 /* al principio la gente aún está llegando */ : people < 150 ? 0.09 : people < 350 ? 0.05 : people < 600 ? 0.015 : 0) + 0.05 * Math.max(0, 55 - op) / 55;
-    return { pres: (up - (people < 250 ? 0.055 : 0.03)) * k, norm: (down - (people > 900 ? 0.04 : 0.02)) * k }; },
-  update(g) { const P = g.press; if (!P || g.over) return; const r = Press.rates(g); P.pres = clamp(P.pres + r.pres, 0, 100); P.norm = clamp(P.norm + r.norm, 0, 100); P.r = r;
+    const down = 0.1 * ps + (g.t > Press.limit(g) / 3 ? 0.015 : 0) /* el cansancio: cuanto más dura, más cuesta mantener la calle */ + (people < 150 ? 0.09 : people < 350 ? 0.05 : people < 600 ? 0.015 : 0) + 0.05 * Math.max(0, 55 - op) / 55;
+    const dr = Dem.rule(g); return { pres: (up + dr.p - (people < 250 ? 0.055 : 0.03)) * k, norm: (down + dr.n - (people > 900 ? 0.04 : 0.02)) * k }; },
+  update(g) { const P = g.press; if (!P || g.over) return; const r = Press.rates(g); Dem.update(g); P.pres = clamp(P.pres + r.pres, 0, 100); P.norm = clamp(P.norm + r.norm, 0, 100); P.r = r;
     const me = g.cfg.faction;
     for (const [key, v, txt, fac] of [['p50', P.pres, 'El Ayuntamiento dice que «escucha» a los vecinos: la presión se nota', 'rev'], ['p80', P.pres, 'Se filtra que el gobierno estudia ceder: un último empujón', 'rev'], ['n50', P.norm, 'Las tiendas vuelven a abrir: la normalidad gana terreno', 'pol'], ['n80', P.norm, 'La protesta pierde fuelle: poca gente sigue en la calle', 'pol']])
       if (v >= +key.slice(1) && !P.marks[key]) { P.marks[key] = true; if (!g.demo) { Sim.note(g, txt, fac === me ? 'good' : 'warn'); Timeline.ev(g, 'event', txt, fac); } } },
@@ -7748,6 +7813,67 @@ const Press = {
     return `<b style="color:var(--rev)">${a}</b><span class="prbar"><span class="pa" style="width:${a / 2}%"></span><span class="pb" style="width:${b / 2}%"></span></span><b style="color:var(--pol)">${b}</b>`; },
   tip(g) { const P = g.press, r = P.r || { pres: 0, norm: 0 }, sg = v => (v >= 0 ? '+' : '') + (v * 60).toFixed(1) + '/min';
     return 'Reivindicación: ' + Press.dem(g).name + '\nPresión política ' + Math.round(P.pres) + ' (' + sg(r.pres) + ') · Normalidad ' + Math.round(P.norm) + ' (' + sg(r.norm) + ')\n\nLa presión sube con mucha gente en la calle, sectores e instituciones tomadas, sentadas, locales abiertos y la opinión pública a favor. La normalidad sube con los sectores de la policía, con poca gente en la calle y con la opinión en contra. Lo que pasa ante la prensa empuja una u otra.' + (g.cfg.victory === 'presion' ? '\nA 100 se acaba la partida; al llegar el tiempo límite gana quien tenga más.' : ''); },
+};
+// =====================================================================
+// REIVINDICACIONES CON MECÁNICA PROPIA — cada jornada se juega distinto
+// =====================================================================
+// desahucios: dos portales que defender · ambulatorio: los heridos indignan el doble · gaztetxe: el local es el corazón
+// billete: plantarse en el metro presiona pero cansa a los vecinos · plan: el pleno del Ayuntamiento lo decide todo
+const DEM_EV = {
+  desahucios: { k: 'comitiva', name: 'Comitiva judicial', text: 'Llega la comitiva judicial al portal de {}: si la policía controla ese sector en 2 minutos, el desahucio se ejecuta; si no, se aplaza', dur: 120 },
+  ambulatorio: { k: 'sanitarios', name: 'Batas blancas', text: 'El personal del ambulatorio sale con sus batas y se suma a la protesta' },
+  gaztetxe: { k: 'okupacion', name: 'Tapiado del gaztetxe', text: 'Llega una cuadrilla a tapiar el gaztetxe de {}: si la policía controla ese sector en 2 minutos, lo tapian; si no, se van por donde han venido', dur: 120 },
+  billete: { k: 'huelgaBus', name: 'Huelga de conductores', text: 'Los conductores de autobús paran en solidaridad: mucha gente baja a la calle a pie durante 2 minutos' },
+  plan: { k: 'pleno', name: 'Pleno extraordinario', text: 'El Ayuntamiento convoca un pleno extraordinario sobre el plan en {}: quien controle ese sector en 2 minutos se lleva el debate', dur: 120 },
+};
+const Dem = {
+  // casillas clave de cada reivindicación (portales, el gaztetxe, la sede del pleno)
+  init(g) { const P = g.press; if (!P) return; const D = Press.dem(g), R = mulberry32((g.cfg.seed ^ 0x7e11) >>> 0), W = g.md.W;
+    const homes = new Set(['rev', 'pol'].flatMap(f => g.fac[f].spawns.map(q => g.sid[q.ty * W + q.tx])));
+    const cand = g.sectors.filter(s => !homes.has(s.id)); if (!cand.length) return;
+    const pick = n => { const c = cand.slice(), out = []; while (out.length < n && c.length) out.push(c.splice(Math.floor(R() * c.length), 1)[0].id); return out; };
+    P.evT = Math.round(Press.limit(g) * (0.35 + R() * 0.15)); // el suceso propio, a media jornada
+    if (D.k === 'desahucios') P.spots = pick(2);
+    else if (D.k === 'gaztetxe') { const L = (g.locs || []).find(q => q.kind === 'gazte'); P.spots = L ? [L.sid] : pick(1); }
+    else if (D.k === 'plan') { const S = g.sectors.find(s => s.inst && !homes.has(s.id)) || g.sectors.find(s => s.bonus === 'clave' && !homes.has(s.id)); P.spots = S ? [S.id] : pick(1); }
+    else P.spots = []; },
+  label(g) { const D = Press.dem(g); return { desahucios: 'PORTAL', gaztetxe: 'GAZTETXE', plan: 'PLENO' }[D.k] || null; },
+  // aportación por segundo, antes de escalar por la duración
+  rule(g) { const P = g.press, D = Press.dem(g), r = { p: 0, n: 0 }; const own = id => g.sectors[id] && g.sectors[id].owner;
+    if (D.k === 'desahucios') for (const id of P.spots || []) { if (own(id) === 'rev') r.p += 0.02; else if (own(id) === 'pol') r.n += 0.03; }
+    else if (D.k === 'gaztetxe') { if ((g.locs || []).some(L => L.kind === 'gazte' && L.st === 'open')) r.p += 0.02; for (const id of P.spots || []) if (own(id) === 'pol') r.n += 0.02; }
+    else if (D.k === 'plan') for (const id of P.spots || []) { if (own(id) === 'rev') r.p += 0.035; else if (own(id) === 'pol') r.n += 0.02; }
+    else if (D.k === 'billete' && g.arr) { let n = 0; for (const s of g.arr.stops) if (s.metro && g.groups.some(q => !q.dead && q.fac === 'rev' && q.type === 'manif' && dist2(q.x, q.y, s.x, s.y) < 60 * 60)) n++;
+      n = Math.min(2, n); r.p += 0.025 * n; if (n && g.tick % 300 < 30) Opinion.add(g, -0.3 * n, 'metro cortado'); }
+    return r; },
+  // los heridos de la revuelta indignan más si lo que se defiende es el ambulatorio
+  onHurt(g, m) { const P = g.press; if (!P || Press.dem(g).k !== 'ambulatorio' || m.fac !== 'rev') return; P.pres = Math.min(100, P.pres + 0.06); },
+  onEvict(g, L) { const P = g.press; if (!P || Press.dem(g).k !== 'gaztetxe' || L.kind !== 'gazte') return; P.pres = Math.max(0, P.pres - 12); P.norm = Math.min(100, P.norm + 6);
+    Sim.note(g, 'Han desalojado el gaztetxe: la reivindicación se queda sin su casa (presión −12)', g.cfg.faction === 'rev' ? 'bad' : 'good'); },
+  // suceso propio de la reivindicación (lo lanza el pulso de la jornada)
+  fire(g) { const P = g.press, D = Press.dem(g), E = DEM_EV[D.k]; if (!E || P.evDone) return false; P.evDone = true;
+    const sid = (P.spots || [])[Math.floor(g.rng.next() * Math.max(1, (P.spots || []).length))], S = sid != null ? g.sectors[sid] : null, H = S ? Sectors.heartPx(S) : null;
+    if (E.dur && !S) return false;
+    if (D.k === 'ambulatorio') { for (const q of groupsOf(g, 'rev')) q.morale = Math.min(100, q.morale + 8); P.pres = Math.min(100, P.pres + 3); Opinion.add(g, 2, 'batas blancas'); }
+    else if (D.k === 'billete') { if (g.pulso) { g.pulso.arrK = 1.6; g.pulso.arrUntil = g.t + 120; } P.pres = Math.min(100, P.pres + 4); }
+    if (E.dur) P.task = { k: E.k, sid, until: g.t + E.dur };
+    const txt = E.name + ': ' + E.text.replace('{}', S ? S.name.replace(/ · \d+$/, '') : 'el barrio');
+    if (!g.demo) { Sim.note(g, txt, 'warn', null, H ? { x: H[0], y: H[1], pause: !!E.dur } : null); Timeline.ev(g, 'event', E.name, null, H && H[0], H && H[1]); } return true; },
+  update(g) { const P = g.press; if (!P || g.over) return;
+    if (!P.evDone && P.evT && g.t >= P.evT) { if (Jornada.free(g)) { Jornada.mark(g); if (g.pulso) g.pulso.last = g.t; Dem.fire(g); } else P.evT = g.t + JORNADA.wait; }
+    if (!P.task || g.t < P.task.until) return; const T = P.task, S = g.sectors[T.sid], w = S.owner === 'pol' ? 'pol' : 'rev'; P.task = null;
+    const txt = { comitiva: w === 'pol' ? 'Desahucio ejecutado en ' + S.name + ' (normalidad +10)' : 'Desahucio aplazado en ' + S.name + ': la comitiva se va sin las llaves (presión +8)',
+      okupacion: w === 'pol' ? 'Tapian el gaztetxe de ' + S.name + ' (normalidad +10)' : 'La cuadrilla se va: el gaztetxe de ' + S.name + ' sigue abierto (presión +8)',
+      pleno: w === 'pol' ? 'El pleno aprueba el plan entre aplausos de los de siempre (normalidad +10)' : 'El pleno se suspende por el ruido de la calle: el plan, en el aire (presión +8)' }[T.k];
+    if (w === 'pol') P.norm = Math.min(100, P.norm + 10); else P.pres = Math.min(100, P.pres + 8);
+    if (!g.demo) { Sim.note(g, txt, w === g.cfg.faction ? 'good' : 'bad'); Timeline.ev(g, 'event', txt, w); } },
+  objText(g) { const P = g.press; if (!P) return ''; const D = Press.dem(g), names = (P.spots || []).map(id => g.sectors[id].name).join(' y ');
+    const base = { desahucios: 'Portales amenazados: ' + names + ' (cada uno que controle la revuelta suma presión; si son de la policía, normalidad)', ambulatorio: 'Ambulatorio: cada herido de la revuelta suma presión (la gente se indigna)',
+      gaztetxe: 'Gaztetxe: abierto suma presión; si lo desalojan, la presión cae de golpe', billete: 'Billete: plantar manifestantes en las paradas de metro suma presión, pero cansa a los vecinos', plan: 'Sede del pleno: ' + names + ' (quien la controle empuja el plan a su lado)' }[D.k];
+    const T = P.task; return base + (T ? ' · ' + DEM_EV[D.k].name + ' en ' + g.sectors[T.sid].name + ': ' + Math.ceil(T.until - g.t) + ' s' : ''); },
+  draw(b, g, inView) { const P = g.press, lb = P && Dem.label(g); if (!lb || R.cam.z <= 1.5) return;
+    for (const id of P.spots || []) { const S = g.sectors[id], H = Sectors.heartPx(S); if (!inView(H[0], H[1], 30)) continue; const hot = P.task && P.task.sid === id && (Math.floor(performance.now() / 400) & 1);
+      const w = tinyWidth(lb) + 4, x0 = Math.round(H[0] - w / 2), y0 = Math.round(H[1]) - 30; b.fillStyle = OUTLINE; b.fillRect(x0 - 1, y0 - 1, w + 2, 9); b.fillStyle = hot ? '#ffe14d' : '#f3eef7'; b.fillRect(x0, y0, w, 7); drawTiny(b, lb, x0 + 2, y0 + 1, '#c0305a'); } },
 };
 // =====================================================================
 // ASAMBLEA — propuestas que cada grupo vota
@@ -7816,8 +7942,8 @@ const Chars = {
     if (g.detained > 0) { C.abogT -= 1; if (C.abogT <= 0) { C.abogT = CHARS.abogT; g.detained--; C.freed++; Opinion.add(g, 0.5, 'detenidos liberados'); if (!g.demo) Sim.note(g, 'La abogada ' + C.abog + ' consigue la libertad de un detenido', P === 'rev' ? 'good' : 'info'); } } else C.abogT = CHARS.abogT;
     // fotógrafa: si la policía carga a su lado, escándalo
     const n = C.nid != null && (g.npcs || []).find(q => q.id === C.nid);
-    if (n && g.t >= C.fotoCd && g.groups.some(q => !q.dead && q.fac === 'pol' && q.combatT > 0 && q.members.some(m => !m.dead && dist2(m.x, m.y, n.x, n.y) < CHARS.fotoR * CHARS.fotoR))) {
-      C.fotoCd = g.t + CHARS.fotoCd; C.fotoHits++; Opinion.add(g, 5, 'agresión a una fotógrafa', n.x, n.y); const txt = 'Escándalo: la policía golpea a la fotógrafa ' + C.foto;
+    if (n && g.t >= C.fotoCd && g.groups.some(q => !q.dead && q.fac === 'pol' && q.combatT > 0 && q.orders[0] && (q.orders[0].t === 'fight' || q.orders[0].t === 'attack') && q.members.some(m => !m.dead && dist2(m.x, m.y, n.x, n.y) < CHARS.fotoR * CHARS.fotoR))) {
+      C.fotoCd = g.t + CHARS.fotoCd; C.fotoHits++; Opinion.add(g, 4, 'agresión a una fotógrafa', n.x, n.y); const txt = 'Escándalo: la policía golpea a la fotógrafa ' + C.foto;
       if (!g.demo) { Sim.note(g, txt, P === 'pol' ? 'bad' : 'good', null, { x: n.x, y: n.y }); Timeline.ev(g, 'event', txt, 'rev', n.x, n.y); } } },
   draw(b, g, inView) { const C = g.chars; if (!C) return; const m = C.lostT == null ? Chars.port(g) : null;
     if (m && !m.dead && inView(m.x, m.y, 20)) { const X = Math.round(m.x), Y = Math.round(m.y) - 16; b.fillStyle = OUTLINE; b.fillRect(X - 2, Y - 2, 5, 5); b.fillStyle = '#ffe14d'; b.fillRect(X - 1, Y - 1, 3, 3); b.fillRect(X, Y - 2, 1, 1); b.fillRect(X, Y + 2, 1, 1); b.fillRect(X - 2, Y, 1, 1); b.fillRect(X + 2, Y, 1, 1);
@@ -7907,6 +8033,55 @@ const Phase = {
     if (P.k === 'desal' && P.target != null && !P.result) t += ' · ' + g.sectors[P.target].name + ' ' + fmtTime(P.deadline - g.t); return t; },
 };
 // =====================================================================
+// PULSO DE LA JORNADA — un director que reparte calma y tensión
+// =====================================================================
+// Cada 10 s mide la intensidad (choques en marcha y lo que se mueven la presión y la normalidad).
+// Si la jornada se queda plana, mete un suceso; si se desmadra, da un respiro; hacia el 70 % del tiempo,
+// el momento decisivo. Los sucesos favorecen un poco a quien va por detrás, sin regalar nada.
+const PULSO = { every: 10, flat: 90, hot: 7, hotFor: 60, gap: 120, calm: 230, climax: 0.7 };
+const PULSO_EV = {
+  concierto: { fav: 'rev', name: 'Concierto improvisado', text: 'Una banda del barrio monta un concierto en {}: llega gente de todas partes' },
+  viral: { fav: null, name: 'Vídeo viral', text: 'Un vídeo de la jornada se hace viral: {}' },
+  futbol: { fav: 'pol', name: 'Partido en la tele', text: 'Juega el equipo de la ciudad: media calle se va al bar a verlo (llega menos gente durante 2 minutos)' },
+  atasco: { fav: 'rev', name: 'Atasco monumental', text: 'Un atasco bloquea la ronda: las unidades policiales que vienen de camino tardan más' },
+  caceroladas: { fav: 'rev', name: 'Cacerolada', text: 'Los balcones de {} se suman con una cacerolada: la gente se viene arriba' },
+  comerciantes: { fav: 'pol', name: 'Los comerciantes protestan', text: 'Los comerciantes de {} piden que se abra la calle: la normalidad gana apoyos' },
+  bocadillo: { fav: null, name: 'Pausa para el bocadillo', text: 'Todo el mundo necesita un respiro: los dos bandos se reorganizan' },
+  decisivo: { fav: null, name: 'Hora punta', text: 'Llega la hora punta: sale muchísima gente del trabajo y la policía recibe refuerzos. Todo se decide ahora' },
+};
+const Pulso = {
+  on(g) { return !!(g.press && !g.cfg.mission && Cx.on(g, 'events')); },
+  init(g) { g.pulso = Pulso.on(g) ? { avg: 0, flatT: 0, hotT: 0, last: -999, climax: false, p0: 0, n0: 0, arrK: 1, arrUntil: 0, log: [] } : null; },
+  // multiplicador de llegada de gente por sucesos en curso
+  arrK(g) { const P = g.pulso; return P && P.arrUntil > g.t ? P.arrK : 1; },
+  update(g) { const P = g.pulso; if (!P || g.over || g.t % PULSO.every >= 1) return; const Pr = g.press;
+    let fight = 0; for (const q of g.groups) if (!q.dead && q.combatT > 0) fight++;
+    const move = Math.abs(Pr.pres - P.p0) + Math.abs(Pr.norm - P.n0); P.p0 = Pr.pres; P.n0 = Pr.norm;
+    const I = fight + move * 0.8; P.avg = P.avg * 0.7 + I * 0.3;
+    P.flatT = P.avg < 1.5 ? P.flatT + PULSO.every : 0; P.hotT = P.avg > PULSO.hot ? P.hotT + PULSO.every : 0;
+    const L = Press.limit(g);
+    if (!P.climax && g.t >= L * PULSO.climax && !Jornada.focus(g)) { P.climax = true; Pulso.fire(g, 'decisivo'); return; }
+    if (g.t - P.last < PULSO.gap || !Jornada.free(g)) return;
+    if (P.hotT >= PULSO.hotFor) { Pulso.fire(g, 'bocadillo'); return; }
+    if (P.flatT >= PULSO.flat || (g.t - Math.max(P.last, 60) > PULSO.calm && P.hotT === 0)) { // la jornada está plana (o hace mucho que no pasa nada nuevo): un suceso, mejor a favor de quien va por detrás
+      const behind = Pr.pres + 8 < Pr.norm ? 'rev' : Pr.norm + 8 < Pr.pres ? 'pol' : null;
+      const ks = Object.keys(PULSO_EV).filter(k => !['bocadillo', 'decisivo'].includes(k) && !P.log.includes(k) && (!behind || PULSO_EV[k].fav === behind || PULSO_EV[k].fav === null));
+      const pool = ks.length ? ks : Object.keys(PULSO_EV).filter(k => !['bocadillo', 'decisivo'].includes(k));
+      Pulso.fire(g, pool[g.rng.int(0, pool.length - 1)]); } },
+  fire(g, k) { const P = g.pulso, E = PULSO_EV[k]; P.last = g.t; P.flatT = 0; P.hotT = 0; P.log.push(k); Jornada.mark(g);
+    const own = g.sectors.filter(s => s.owner === 'rev' && !s.locked), S = own.length ? own[g.rng.int(0, own.length - 1)] : g.sectors.find(s => !s.locked), sn = S ? S.name.replace(/ · \d+$/, '') : 'el barrio', H = S ? Sectors.heartPx(S) : null;
+    let txt = E.text.replace('{}', sn), x = H ? H[0] : null, y = H ? H[1] : null;
+    if (k === 'concierto') { if (g.arr && H) Arrive.pool(g, H[0], H[1], 70); else if (H) { const gr = Hot.spawnRev && Hot.spawnRev(g, 'manif', 20, { x: H[0], y: H[1] }); } }
+    else if (k === 'viral') { const behind = g.press.pres < g.press.norm ? 'rev' : 'pol', v = behind === 'rev' ? 6 : -6; Opinion.add(g, v, 'vídeo viral'); txt = E.text.replace('{}', behind === 'rev' ? 'una carga desproporcionada; la ciudad se indigna' : 'unos destrozos sin sentido; la ciudad se harta'); x = y = null; }
+    else if (k === 'futbol') { P.arrK = 0.4; P.arrUntil = g.t + 120; x = y = null; }
+    else if (k === 'atasco') { for (const q of g.fac.pol.queue) q.t += 20; P.arrK = 1; x = y = null; }
+    else if (k === 'caceroladas') { for (const q of groupsOf(g, 'rev')) q.morale = Math.min(100, q.morale + 8); g.press.pres = Math.min(100, g.press.pres + 3); }
+    else if (k === 'comerciantes') { g.press.norm = Math.min(100, g.press.norm + 5); }
+    else if (k === 'bocadillo') { for (const q of g.groups) if (!q.dead) { q.morale = Math.min(100, q.morale + 6); q.fatigue = Math.max(0, (q.fatigue || 0) - 15); } x = y = null; }
+    else if (k === 'decisivo') { if (g.arr) { g.arr.acc += 120; } const F = g.fac.pol; F.res.a += 60; F.alert = Math.min(4, F.alert + 1); }
+    if (!g.demo) { Sim.note(g, E.name + ': ' + txt, 'warn', null, x != null ? { x, y, pause: k === 'decisivo' } : null); Timeline.ev(g, 'event', E.name, E.fav || null, x, y); } },
+};
+// =====================================================================
 // FOTO DE PRENSA Y PORTADA DEL DÍA SIGUIENTE
 // =====================================================================
 // durante la partida se guarda un recorte del momento más intenso que se ha visto en pantalla
@@ -7943,7 +8118,8 @@ const Paper = {
     const peak = Math.max(0, ...tl.snaps.map(s => s.n ? s.n[0] : 0)), det = g.fac.rev.stats.detained || 0, hurt = g.hurt ? g.hurt.rev + g.hurt.pol : g.fac.rev.stats.lost + g.fac.pol.stats.lost, op = Math.round(g.opinion == null ? 50 : g.opinion);
     // se rellena en castellano y se traduce la frase completa (el traductor reconoce nombres y cifras)
     const sn = S.name.replace(/ · \d+$/, ''), fill = (t, ...v) => { let i = 0; return t.replace(/\{\}|#/g, () => v[i++]); }; // sin el número de tramo en titulares
-    const D = g.press ? Press.dem(g) : null, PH = { concesion: ['El gobierno {} tras la presión de la calle', D && D.win], mesa: ['Se abre una mesa de negociación sobre {}', D && D.short], nada: ['La protesta por {} acaba sin acuerdo', D && D.short], normalidad: ['Vuelve la normalidad: se desinfla la protesta por {}', D && D.short], pirrica: ['La policía despeja la calle, pero la ciudad está con la protesta', ''] }[o.out];
+    const D = g.press ? Press.dem(g) : null, WIN = { desahucios: '¡Las llaves se quedan en casa! El gobierno paraliza los desahucios', ambulatorio: 'El ambulatorio sigue abierto (y con la cola de siempre)', plan: 'El plan urbanístico, al cajón: la calle gana la partida', gaztetxe: 'El gaztetxe se queda: esta noche, concierto de celebración', billete: 'El billete no sube: el autobús, a precio de ayer' };
+    const PH = { concesion: [D && WIN[D.k] || 'El gobierno {} tras la presión de la calle', D && D.win], mesa: ['Ni sí ni no: se abre una mesa (con café y pastas) sobre {}', D && D.short], nada: ['Mucho ruido y pocas nueces: la protesta por {} acaba sin acuerdo', D && D.short], normalidad: ['Vuelve la calma (y los atascos): se desinfla la protesta por {}', D && D.short], pirrica: ['La policía despeja la calle, pero la ciudad se lo reprocha en el bar', ''] }[o.out];
     const head = PH ? T(fill(PH[0], PH[1])) : T(fill(PAPER_HEAD[w][tone], sn)), why = o.why ? T(o.why) : '';
     const deck = (why ? why + '. ' : '') + T(tone === 'pol' ? fill('Según fuentes policiales, # personas participaron en los altercados; hubo # detenciones.', peak, det) : fill('Según el recuento de este diario, # personas salieron a la calle; hubo # detenciones y # personas atendidas.', peak, det, g.medicSaved || 0));
     const key = [], lastK = {}; for (const e of tl.ev) { if (['sector', 'built', 'destroyed', 'end'].includes(e.k) || e.t - (lastK[e.k] == null ? -999 : lastK[e.k]) < 60) continue; lastK[e.k] = e.t; key.push(e); if (key.length >= 7) break; } // como mucho uno de cada tipo por minuto
@@ -8640,6 +8816,16 @@ es: `<h1>MATXINADA · Instrucciones</h1>
 <li>La normalidad sube con los sectores de la policía, con poca gente en la calle y con la opinión en contra.</li>
 <li>Lo que pasa ante la prensa empuja una u otra: todo lo que mueve la opinión a favor de la revuelta suma presión; lo que la mueve en contra, normalidad.</li>
 <li>Con la condición de victoria <b>Presión política</b> (la que viene por defecto en modo libre, partida rápida y campaña de ciudad): a 100 de presión, <b>concesión</b>; a 100 de normalidad, <b>la protesta se desmoviliza</b> (si la ciudad está con la revuelta, es una <b>victoria pírrica</b>). Si se acaba el tiempo: <b>negociación a medias</b> si hay más presión, o <b>sin acuerdo</b>.</li></ul>
+<h2>Cada reivindicación se juega distinto</h2>
+<ul><li><b>Desahucios:</b> dos sectores tienen un portal amenazado (rótulo PORTAL). Cada uno que controle la revuelta suma presión; si son de la policía, normalidad. A media jornada llega la <b>comitiva judicial</b>: si la policía controla ese portal en 2 minutos, el desahucio se ejecuta.</li>
+<li><b>Ambulatorio:</b> cada herido de la revuelta indigna a la ciudad y suma presión. A media jornada, el personal sanitario sale con sus batas y se suma.</li>
+<li><b>Gaztetxe:</b> el gaztetxe abierto suma presión; si la policía lo desaloja, la presión cae de golpe. Puede llegar una cuadrilla a tapiarlo.</li>
+<li><b>Billete:</b> plantar manifestantes en las paradas de metro suma presión, pero los vecinos se cansan (opinión a la baja). Los conductores de autobús pueden parar en solidaridad.</li>
+<li><b>Plan urbanístico:</b> la sede del pleno (rótulo PLENO) empuja la jornada hacia quien la controla. A media jornada hay pleno extraordinario: quien la controle en 2 minutos se lleva el debate.</li></ul>
+<h2>Sucesos de la jornada</h2>
+<p>Un «director» vigila el ritmo de la partida. Si se queda plana, pasa algo: un concierto improvisado, un partido en la tele (media calle se va al bar), un atasco que retrasa a la policía, una cacerolada, los comerciantes que protestan o un vídeo viral. Si se desmadra, llega la pausa para el bocadillo. Hacia el 70 % del tiempo llega la <b>hora punta</b>: mucha gente sale del trabajo y la policía recibe refuerzos. Los sucesos ayudan un poco a quien va por detrás.</p>
+<h2>Antes de cargar</h2>
+<p>Al apuntar un ataque, el cursor avisa en rojo de lo que va a costar: prensa delante, la fotógrafa cerca, una sentada, la directriz de la Delegación o cargar sin el aviso de disolución cumplido. A la revuelta le avisa si va a golpear primero en la concentración. La IA de la policía también lo tiene en cuenta: se contiene en vez de cargar cuando le sale caro.</p>
 <h2>La asamblea</h2>
 <p>A la gente de la calle no se le ordena: se le propone. Con solo manifestantes seleccionados, la tarjeta muestra <b>Proponer marcha</b> (clic en el destino) y <b>Proponer resistir</b> en lugar de Formación y Postura (que siguen con sus teclas). Cada grupo decide: <b>¡SÍ!</b>, <b>MITAD</b> (el grupo se parte y solo va una mitad) o <b>NO</b>. La tarjeta enseña la probabilidad. Ayudan la moral, la cohesión y tener a la portavoz en el grupo; restan mucha gente que solo acompaña y la policía cerca. Si aceptan, salen con ánimo y obedecen rápido durante un minuto. Las órdenes normales siguen funcionando, pero tardan más en correr entre la gente.</p>
 <h2>Personajes</h2>
@@ -9040,6 +9226,16 @@ eu: `<h1>MATXINADA · Argibideak</h1>
 <li>Normaltasuna igotzen da poliziaren sektoreekin, kalean jende gutxi dagoenean eta iritzia kontra dagoenean.</li>
 <li>Prentsaren aurrean gertatzen denak bata edo bestea bultzatzen du.</li>
 <li><b>Presio politikoa</b> garaipen-baldintzarekin (modu librean, partida azkarrean eta hiriko kanpainan lehenetsia): presioa 100era iristean, <b>emakida</b>; normaltasuna 100era iristean, <b>protesta desmobilizatzen da</b> (hiria matxinadaren alde badago, <b>garaipen pirrikoa</b>). Denbora amaitzen bada: <b>erdizkako negoziazioa</b> presio gehiago badago, edo <b>akordiorik ez</b>.</li></ul>
+<h2>Aldarrikapen bakoitza desberdin jokatzen da</h2>
+<ul><li><b>Etxegabetzeak:</b> bi sektorek atari mehatxatu bat dute (PORTAL errotulua). Matxinadak kontrolatzen duen bakoitzak presioa batzen du; poliziarenak badira, normaltasuna. Egunaren erdian <b>epaitegiko batzordea</b> iristen da: poliziak atari hori 2 minututan kontrolatzen badu, etxegabetzea egiten da.</li>
+<li><b>Anbulatorioa:</b> matxinadaren zauritu bakoitzak hiria haserretzen du eta presioa batzen du. Egunaren erdian, osasun-langileak txabusinekin irteten dira.</li>
+<li><b>Gaztetxea:</b> gaztetxe irekiak presioa batzen du; poliziak husten badu, presioa bat-batean jaisten da. Koadrila bat etor daiteke tapiatzera.</li>
+<li><b>Txartela:</b> metro-geltokietan manifestariak jartzeak presioa batzen du, baina auzokideak nekatu egiten dira. Autobus-gidariek elkartasunez geldialdia egin dezakete.</li>
+<li><b>Hirigintza-plana:</b> osoko bilkuraren egoitzak (PLENO errotulua) kontrolatzen duenaren alde bultzatzen du. Egunaren erdian ezohiko osoko bilkura dago.</li></ul>
+<h2>Eguneko gertaerak</h2>
+<p>«Zuzendari» batek partidaren erritmoa zaintzen du. Geldo geratzen bada, zerbait gertatzen da: bat-bateko kontzertua, partida telebistan, polizia atzeratzen duen auto-ilara, kazerolada, merkatarien protesta edo bideo birala. Gehiegi berotzen bada, ogitartekoaren atsedenaldia dator. Denboraren % 70 inguruan <b>puntako ordua</b> iristen da. Gertaerek pixka bat laguntzen diote atzetik doanari.</p>
+<h2>Kargatu aurretik</h2>
+<p>Eraso bat apuntatzean, kurtsoreak gorriz abisatzen du zer kostatuko den: prentsa aurrean, argazkilaria gertu, eserialdi bat, Ordezkaritzaren jarraibidea edo desegiteko abisua bete gabe kargatzea. Poliziaren AAk ere kontuan hartzen du: kargatu ordez eusten du garestia denean.</p>
 <h2>Batzarra</h2>
 <p>Kaleko jendeari ez zaio agintzen: proposatu egiten zaio. Manifestariak bakarrik hautatuta, txartelak <b>Proponer marcha</b> (klik helmugan) eta <b>Proponer resistir</b> erakusten ditu Formazioaren eta Jarreraren ordez (teklekin jarraitzen dute). Talde bakoitzak erabakitzen du: <b>BAI</b>, <b>ERDIA</b> (taldea zatitu eta erdia bakarrik doa) edo <b>EZ</b>. Moralak, kohesioak eta bozeramailea taldean izateak laguntzen dute; laguntzaile soil askok eta polizia gertu egoteak kentzen dute. Onartzen badute, adorez irteten dira eta minutu batez azkar betetzen dituzte aginduak.</p>
 <h2>Pertsonaiak</h2>
@@ -9070,7 +9266,9 @@ eu: `<h1>MATXINADA · Argibideak</h1>
 const CODEX = {
   presion: { es: ['Presión política', 'Lo que la revuelta necesita: a 100, el gobierno cede la <b>reivindicación</b>. Sube con mucha gente en la calle, sectores e instituciones tomadas, sentadas, locales abiertos y la opinión a favor. Baja si queda poca gente.'], eu: ['Presio politikoa', 'Matxinadak behar duena: 100era iristean, gobernuak <b>aldarrikapenari</b> amore ematen dio. Igotzen da kalean jende asko dagoenean, sektoreak eta erakundeak hartuta, eserialdiekin, lokal irekiekin eta iritzia alde dagoenean. Jende gutxi geratzen bada, jaisten da.'], see: ['normalidad', 'reivindicacion', 'opinion'] },
   normalidad: { es: ['Normalidad', 'Lo que la policía necesita: a 100, la protesta se desmoviliza. Sube con los sectores de la policía, con poca gente en la calle, con la opinión en contra y cumpliendo las directrices de la Delegación. Con el tiempo la protesta se cansa y la normalidad sube sola un poco.'], eu: ['Normaltasuna', 'Poliziak behar duena: 100era iristean, protesta desmobilizatzen da. Igotzen da poliziaren sektoreekin, kalean jende gutxi dagoenean, iritzia kontra dagoenean eta Ordezkaritzaren jarraibideak betetzean. Denborarekin protesta nekatu egiten da.'], see: ['presion', 'delegacion'] },
-  reivindicacion: { es: ['Reivindicación', 'Cada jornada pide algo concreto: que paren los desahucios, que no cierren el ambulatorio… Si la presión llega a 100, el gobierno cede. Al acabar el tiempo: negociación a medias si hay más presión, o sin acuerdo.'], eu: ['Aldarrikapena', 'Egun bakoitzak gauza zehatz bat eskatzen du. Presioa 100era iristen bada, gobernuak amore ematen du. Denbora amaitzean: erdizkako negoziazioa presio gehiago badago, edo akordiorik ez.'], see: ['presion'] },
+  reivindicacion: { es: ['Reivindicación', 'Cada jornada pide algo concreto y se juega distinto:<br><b>Desahucios:</b> dos portales (rótulo PORTAL) que defender.<br><b>Ambulatorio:</b> cada herido de la revuelta indigna y suma presión.<br><b>Gaztetxe:</b> abierto suma presión; si lo desalojan, cae de golpe.<br><b>Billete:</b> plantarse en las paradas de metro presiona, pero cansa a los vecinos.<br><b>Plan urbanístico:</b> la sede del pleno (rótulo PLENO) empuja hacia quien la controle.<br>Cada una tiene además un suceso propio a mitad de jornada. Si la presión llega a 100, el gobierno cede; al acabar el tiempo, negociación a medias o sin acuerdo.'], eu: ['Aldarrikapena', 'Egun bakoitzak gauza zehatz bat eskatzen du eta desberdin jokatzen da:<br><b>Etxegabetzeak:</b> defendatu beharreko bi atari (PORTAL errotulua).<br><b>Anbulatorioa:</b> matxinadaren zauritu bakoitzak haserrea eta presioa dakar.<br><b>Gaztetxea:</b> irekita presioa batzen du; husten badute, bat-batean jaisten da.<br><b>Txartela:</b> metro-geltokietan geratzeak presioa egiten du, baina auzokideak nekatzen ditu.<br><b>Hirigintza-plana:</b> osoko bilkuraren egoitzak (PLENO errotulua) kontrolatzen duenaren alde bultzatzen du.<br>Bakoitzak bere gertaera du egunaren erdian.'], see: ['presion', 'pulso'] },
+  pulso: { es: ['Sucesos de la jornada', 'Un «director» vigila el ritmo: si la jornada se queda plana, pasa algo (un concierto, un partido en la tele, un atasco, una cacerolada, comerciantes que protestan, un vídeo viral); si se desmadra, llega un respiro. Hacia el 70 % del tiempo, la hora punta lo decide todo. Los sucesos ayudan un poco a quien va por detrás.'], eu: ['Eguneko gertaerak', '«Zuzendari» batek erritmoa zaintzen du: eguna geldo badago, zerbait gertatzen da; gehiegi berotzen bada, arnasaldi bat dator. Denboraren % 70 inguruan, puntako orduak dena erabakitzen du. Gertaerek pixka bat laguntzen diote atzetik doanari.'], see: ['reivindicacion'] },
+  consecuencias: { es: ['Antes de cargar', 'Al apuntar un ataque, el cursor avisa en rojo de lo que va a costar: prensa delante (la opinión pesa el doble), la fotógrafa cerca (escándalo), una sentada, la directriz de la Delegación o cargar sin el aviso de disolución cumplido. A la revuelta le avisa si golpea primero en la concentración.'], eu: ['Kargatu aurretik', 'Eraso bat apuntatzean, kurtsoreak gorriz abisatzen du zer kostatuko den: prentsa aurrean, argazkilaria gertu, eserialdi bat, Ordezkaritzaren jarraibidea edo desegiteko abisua bete gabe kargatzea.'], see: ['opinion', 'delegacion', 'protocolo'] },
   opinion: { es: ['Opinión pública', 'De 0 (con la policía) a 100 (con la revuelta). Cargar contra gente pacífica, golpear ante la prensa o detener a la portavoz la sube; los destrozos y golpear primero la bajan. Lo que la mueve a favor de la revuelta suma presión; lo que la mueve en contra, normalidad.'], eu: ['Iritzi publikoa', '0tik (poliziaren alde) 100era (matxinadaren alde). Jende baketsuaren aurka kargatzeak, prentsaren aurrean jotzeak edo bozeramailea atxilotzeak igotzen dute; suntsipenek eta lehenik jotzeak jaisten dute.'], see: ['presion', 'prensa'] },
   asamblea: { es: ['Asamblea', 'A la gente de la calle no se le ordena: se le propone. Con manifestantes seleccionados, «Proponer marcha» o «Proponer resistir». Cada grupo vota: <b>sí</b>, <b>mitad</b> (se parte y va una mitad) o <b>no</b>. Ayudan la moral, la cohesión y la portavoz; restan mucha gente que solo acompaña y la policía cerca. Si aceptan, obedecen rápido durante un minuto.'], eu: ['Batzarra', 'Kaleko jendeari ez zaio agintzen: proposatu egiten zaio. Talde bakoitzak bozkatzen du: <b>bai</b>, <b>erdia</b> edo <b>ez</b>. Moralak, kohesioak eta bozeramaileak laguntzen dute; polizia gertu egoteak kentzen du.'], see: ['portavoz', 'moral'] },
   portavoz: { es: ['Portavoz', 'La ★ amarilla sobre un manifestante. Con ella en el grupo, la asamblea acepta más. Si la detienen o acaba en el hospital, la revuelta pierde moral y las órdenes tardan más, hasta que se elige otra (unos dos minutos y medio). Mantenla lejos de las cargas.'], eu: ['Bozeramailea', 'Manifestari baten gaineko ★ horia. Taldean dagoela, batzarrak gehiago onartzen du. Atxilotzen badute, matxinadak morala galtzen du eta aginduak motelago doaz, beste bat aukeratu arte.'], see: ['asamblea'] },
@@ -9101,6 +9299,7 @@ const Codex = {
   under() { const h = [...document.querySelectorAll(':hover')].pop(); const el = h && h.closest && h.closest('[data-cx]'); if (el) return el.dataset.cx;
     if (!G || !UI.mouseW) return null; if (UI.hoverGroup) { const pm = Chars.port(G); return pm && pm.g === UI.hoverGroup ? 'portavoz' : 'u_' + UI.hoverGroup.type; } if (UI.hoverLoc) return 'locales';
     const [x, y] = UI.mouseW; if (G.arr && G.arr.stops.some(q => dist2(q.x, q.y, x, y) < 30 * 30)) return 'llegada'; if ((G.npcs || []).some(n => n.k === 'prensa' && dist2(n.x, n.y, x, y) < 20 * 20)) return 'prensa';
+    if (G.press && (G.press.spots || []).some(id => { const h = Sectors.heartPx(G.sectors[id]); return dist2(h[0], h[1] - 26, x, y) < 22 * 22; })) return 'reivindicacion';
     const H = G.hot2 && G.hot2.cur; if (H && dist2(H.x, H.y, x, y) < 60 * 60) return 'hotspot'; return sectorAtPx(G, x, y) ? 'sectores' : null; },
   open(id, q) { const inGame = G && !G.demo && !G.over, was = inGame ? G.paused : null; if (inGame) G.paused = true; const all = Codex.entries(), eu = Codex.L() === 'eu';
     const render = (cur, filt) => { const f = (filt || '').toLowerCase(), list = all.filter(e => !f || (e.t + ' ' + e.x).toLowerCase().includes(f)), E = all.find(e => e.id === cur) || list[0] || all[0];
@@ -9114,7 +9313,7 @@ const Codex = {
 };
 // ayuda: lo esencial primero; cada apartado se abre y se cierra; los cambios de versiones anteriores, al final
 const HELP_GROUPS = {
-  esencial: ['Qué es', 'Zer da', 'Controles', 'Kontrolak', 'Presión política y reivindicación', 'Presio politikoa eta aldarrikapena', 'La asamblea', 'Batzarra', 'Revuelta', 'Matxinada (Revuelta)', 'Policía', 'Polizia (Policía)', 'Sectores y barrios', 'Sektoreak eta auzoak', 'Cómo se gana', 'Nola irabazi', 'La pausa táctica', 'Eten taktikoa', 'Los grupos', 'Taldeak', 'Consejos', 'Aholkuak', 'Personajes', 'Pertsonaiak', 'Delegación del Gobierno', 'Gobernuaren Ordezkaritza'],
+  esencial: ['Qué es', 'Zer da', 'Controles', 'Kontrolak', 'Presión política y reivindicación', 'Presio politikoa eta aldarrikapena', 'Cada reivindicación se juega distinto', 'Aldarrikapen bakoitza desberdin jokatzen da', 'La asamblea', 'Batzarra', 'Antes de cargar', 'Kargatu aurretik', 'Revuelta', 'Matxinada (Revuelta)', 'Policía', 'Polizia (Policía)', 'Sectores y barrios', 'Sektoreak eta auzoak', 'Cómo se gana', 'Nola irabazi', 'La pausa táctica', 'Eten taktikoa', 'Los grupos', 'Taldeak', 'Consejos', 'Aholkuak', 'Personajes', 'Pertsonaiak', 'Delegación del Gobierno', 'Gobernuaren Ordezkaritza'],
   modos: ['Menú principal', 'Menu nagusia', 'Dos jugadores', 'Bi jokalari', 'En línea 1 contra 1 (beta)', 'Linean 1 baten aurka (beta)', 'Escenarios propios', 'Neure agertokiak', 'Banco de pruebas', 'Proba-bankua', 'Mapas reales', 'Benetako mapak', 'Misiones nuevas', 'Misio berriak', 'Escuela 6 y 7', 'Eskola 6 eta 7', 'Guardar', 'Gordetzea', 'Repeticiones y espectador', 'Errepikapenak eta ikuslea', 'Interfazearen hizkuntza', 'Resumen final', 'Amaierako laburpena'],
   historial: ['Novedades', 'Berrikuntzak', 'Más cerca de una calle real', 'Benetako kaletik hurbilago', 'Lo que se ha quitado', 'Kendu dena', 'Menos microgestión', 'Mikrokudeaketa gutxiago', 'Sonido', 'Soinua', 'Móvil', 'Mugikorra'],
 };
