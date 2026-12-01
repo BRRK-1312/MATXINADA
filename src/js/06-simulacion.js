@@ -360,7 +360,10 @@ const Sim = {
     for (const c of g.clouds) if (c.fac !== m.fac && dist2(m.x, m.y, c.x, c.y) < c.r * c.r) { radius *= 0.5; break; }
     const pref = ot === 'attack' ? o.gid : null;
     // a una sentada solo se la carga si se ordena atacar a ese grupo en concreto
-    const sitOk = e => !(m.fac === 'pol' && e.g && !(pref && e.g.id === pref) && (e.g.sit || (e.g.stance === 'pasiva' && g.fac.pol.ai && !Protocol.legal(g)))); // la IA tampoco golpea a gente pacífica sin el aviso cumplido
+    const aiPol = m.fac === 'pol' && g.fac.pol.ai, desalS = aiPol && g.phase && g.phase.k === 'desal' && !g.phase.result && g.phase.target != null ? g.sectors[g.phase.target] : null;
+    const sitOk = e => { if (m.fac !== 'pol' || !e.g) return true; if (desalS && sectorAtPx(g, e.x, e.y) === desalS) return true; // orden de desalojo: se entra
+      if (e.g.sit) return !aiPol && !!(pref && e.g.id === pref); // a una sentada solo se la carga si quien juega lo ordena expresamente
+      if (e.g.stance === 'pasiva' && aiPol && !Protocol.legal(g)) return false; return true; }; // la IA tampoco golpea a gente pacífica sin el aviso cumplido
     if (m.target && m.target.m) { const e = m.target.m; if (!e.dead && !e.down && sitOk(e) && dist(e.x, e.y, m.x, m.y) < radius + 8 && (!pref || e.g.id === pref || g.rng.next() < 0.7)) return; }
     let best = null, bd = Infinity;
     Sim.near(g, m.x, m.y, radius, e => {

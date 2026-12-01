@@ -72,7 +72,7 @@ const AI = {
       if (hotIds.has(gr.id) && !(gr.cordonT && g.t < gr.cordonT)) { if (!(tk.kind === 'hot' && g.t - tk.t < 12)) { Orders.issue(g, [gr], { t: calm ? 'move' : 'fight', x: HC.x + g.rng.range(-20, 20), y: HC.y + g.rng.range(-20, 20) }, false); tk.kind = 'hot'; tk.t = g.t; tk.sid = null; } continue; }
       if (gr.cordonT && g.t < gr.cordonT) continue; // cordón de misión: mantiene la posición
       if (st.feint && st.feint.gid === gr.id && g.t < st.feint.until) continue; // amago en curso
-      if (tk.kind === 'stopguard' && g.t - tk.t < 90 && gr.combatT <= 0) continue; // cortando un acceso
+      if (tk.kind === 'stopguard' && g.t - tk.t < 150 && gr.combatT <= 0) continue; // cortando un acceso
       if (tk.kind === 'flank' && g.t - tk.t < 14 && gr.morale > D.retreatMorale + 10) continue; // rodeando para atacar por el flanco
       if (tk.kind === 'portSafe' && g.t - tk.t < 20) continue; // poniendo a salvo a la portavoz
       // comisario agresivo: persigue a los grupos que vacilan
@@ -199,8 +199,11 @@ const AI = {
     if (f === 'pol' && g.arr && !calm) { const people = Mass.people(g, 'rev');
       if (people > 300 && !Reinf.can(g) && g.fac.pol.res.a >= REINF.cost + 40) Reinf.call(g);
       // cortar el acceso por el que más gente llega, con una unidad que no esté peleando
-      if (people > 250 && combat.length >= 4 && g.t - (st.stopT || -99) > 60) { const A = g.arr, q = A.stops.filter(z => !z.closed).sort((a, b) => (b.used || 0) - (a.used || 0))[0];
-        const u = q && combat.filter(z => z.type === 'agentes' && z.combatT <= 0 && !z.trapped).sort((a, b) => dist2(a.x, a.y, q.x, q.y) - dist2(b.x, b.y, q.x, q.y))[0];
+      // cortar accesos: cuantos más, cuanto peor va la jornada para la policía (la gente que no llega no presiona)
+      const behind = g.press && g.press.pres > g.press.norm, guards = combat.filter(z => st.tasks[z.id] && st.tasks[z.id].kind === 'stopguard' && g.t - st.tasks[z.id].t < 150).length;
+      const wantG = people > 250 && combat.length >= 4 ? Math.min(g.arr.stops.length, 1 + (behind ? Math.floor(combat.length / 4) : 0) + (people > 700 ? 1 : 0)) : 0;
+      if (guards < wantG && g.t - (st.stopT || -99) > (behind ? 20 : 60)) { const A = g.arr, q = A.stops.filter(z => !z.closed && !combat.some(c => st.tasks[c.id] && st.tasks[c.id].kind === 'stopguard' && dist2(c.x, c.y, z.x, z.y) < 90 * 90)).sort((a, b) => (b.used || 0) - (a.used || 0))[0];
+        const u = q && combat.filter(z => (z.type === 'agentes' || z.type === 'escudos') && z.combatT <= 0 && !z.trapped && !(st.tasks[z.id] && st.tasks[z.id].kind === 'stopguard')).sort((a, b) => dist2(a.x, a.y, q.x, q.y) - dist2(b.x, b.y, q.x, q.y))[0];
         if (u) { Orders.issue(g, [u], { t: 'hold', x: q.x, y: q.y }, false); st.tasks[u.id] = { kind: 'stopguard', t: g.t, sid: null }; st.stopT = g.t; } } }
     if (f !== 'rev') return;
     const F = g.fac.rev;
