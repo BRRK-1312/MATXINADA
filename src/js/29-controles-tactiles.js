@@ -30,11 +30,11 @@ const Touch = {
     UI.onDown(Touch.ev(s.last, 0)); UI.onUp(Touch.ev(s.last, 0)); },
 };
 const Settings = {
-  v: { cb: false, uiScale: 1, volSfx: 1, volAmb: 1, volUi: 1, touch: 'auto', lowFx: false, autoPause: false, tips: true, areas: true, vol: 0.6, mute: false, lang: 'es', calmCam: false, director: true, moments: true, music: true, fog: true, sectors: true, labels: false, fps: false, zoom: 3, camSpeed: 1, edge: false, keys: Object.assign({}, DEFAULT_KEYS) },
+  v: { cb: false, uiScale: 1, volSfx: 1, volAmb: 1, volUi: 1, touch: 'auto', lowFx: false, autoPause: false, tips: true, areas: true, vol: 0.6, mute: false, lang: 'es', calmCam: false, director: true, moments: true, music: true, btnText: true, fog: true, sectors: true, labels: false, fps: false, zoom: 3, camSpeed: 1, edge: false, keys: Object.assign({}, DEFAULT_KEYS) },
   load() { const s = Store.get('settings', null); if (s) { Object.assign(Settings.v, s); Settings.v.keys = Object.assign({}, DEFAULT_KEYS, s.keys || {}); } },
   // escala de la interfaz, controles táctiles y clase de daltonismo
   apply() { const z = Settings.v.uiScale || 1; for (const id of ['hud', 'menu', 'modal', 'hsCover']) { const e = $(id); if (e) e.style.zoom = z === 1 ? '' : z; }
-    $('tooltip').style.fontSize = Math.round(12 * z) + 'px'; document.body.classList.toggle('cb', !!Settings.v.cb); Touch.setup(); },
+    $('tooltip').style.fontSize = Math.round(12 * z) + 'px'; document.body.classList.toggle('cb', !!Settings.v.cb); document.body.classList.toggle('cbtext', Settings.v.btnText !== false); Touch.setup(); },
   save() { Store.set('settings', Settings.v); },
   keyName(code) { return code.replace(/^Key/, '').replace(/^Digit/, '').replace('Space', 'Espacio').replace('Arrow', '↑ ').replace('Escape', 'Esc').replace('Period', '.').replace('Home', 'Inicio'); }
 };

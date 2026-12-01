@@ -60,7 +60,7 @@ TIPS.closed = '<b>Accesos cortados:</b> con una unidad de policía delante de un
 TIPS.sit = '<b>Sentada:</b> la gente se sienta en el sitio. No golpea, la empujan mucho menos y cuenta más para el sector. Si la policía carga contra una sentada, la opinión pública se le vuelve en contra. Cualquier orden de moverse la levanta.';
 TIPS.drift = '<b>La masa se deja llevar:</b> un grupo de manifestantes sin órdenes no se queda quieto en mitad de la calle: se acerca a lo que pasa (cámaras, puntos calientes, convocatorias, un jaleo). En el corazón de un sector propio, o con la orden Mantener (H), se queda donde está.';
 TIPS.rumorNet = '<b>Información sin confirmar:</b> lo que llega por redes (o por la emisora) no siempre es cierto. Compruébalo antes de mover a toda tu gente.';
-TIPS.arrive = '<b>La gente llega sola</b> por los accesos (▸) y las paradas de metro (M), más en hora punta y con la opinión a favor, y se une al grupo de manifestantes más cercano. Con <b>Convocar</b> (en la página de la Asamblea) la llamas a un punto: si allí no hay nadie, se forma un grupo espontáneo.';
+TIPS.arrive = '<b>La gente llega sola</b> por los accesos (▸) y las paradas de metro (M), más en hora punta y con la opinión a favor, y se une al grupo de manifestantes más cercano. Con <b>Convocar</b> (barra de la Asamblea, a la derecha, o tecla K) la llamas a un punto: si allí no hay nadie, se forma un grupo espontáneo.';
 const Tips = {
   _s: null,
   seen() { return Tips._s || (Tips._s = Store.get('tipsSeen', {})); },
