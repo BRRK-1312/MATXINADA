@@ -611,7 +611,7 @@ const Sim = {
         let foe = false; Sim.near(g, cx, cy, 56, e => { if (e.fac !== gr.fac) { foe = true; return false; } }); if (!foe) { bd = d; best = s; } }
       if (best) { Orders.issue(g, [gr], { t: 'build', sid: best.id, auto: true }, false);
         if (gr.fac === g.cfg.faction && g.t - (g.lastRepairNote || -99) > 30) { g.lastRepairNote = g.t; Sim.note(g, UNIT_TYPES[gr.type].name + ' reparan ' + STRUCT_TYPES[best.type].name.toLowerCase() + ' por su cuenta', 'info', gr.fac, { x: (best.x + best.w / 2) * TILE, y: (best.y + best.h / 2) * TILE }); } } }
-    Opinion.tick(g); Hot.update(g); JEvents.update(g); Arrive.update(g); Shift.update(g); if (g.tick % 90 === 0) Drift.update(g); Info.update(g); Press.update(g); Chars.update(g); Deleg.update(g); City.update(g); Locs.tick(g); Npc.shops(g); Rumor.update(g); Plan.update(g);
+    Opinion.tick(g); Hot.update(g); JEvents.update(g); Arrive.update(g); Shift.update(g); if (g.tick % 90 === 0) Drift.update(g); Info.update(g); Press.update(g); Pulso.update(g); Chars.update(g); Deleg.update(g); City.update(g); Locs.tick(g); Npc.shops(g); Rumor.update(g); Plan.update(g);
     Phase.update(g); Returns.update(g); Encap.check(g); Weather.update(g); Pickup.update(g); Auto.update(g);
     for (const gr of g.groups) if (!gr.dead && gr.type === 'manif' && gr.combatT <= 0 && g.rng.next() < 0.05) { const m = gr.members[(g.rng.next() * gr.members.length) | 0]; if (m && !m.down) Traces.add(g, 'flyer', m.x, m.y); }
     for (const f of ['rev', 'pol']) if (g.fac[f].droneCD > 0) g.fac[f].droneCD -= 1;

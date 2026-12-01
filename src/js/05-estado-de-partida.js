@@ -39,7 +39,7 @@ function createGame(cfg, vm) {
   g.opinion = Cx.on(g, 'opinion') ? OPINION.start : null; g.detained = 0; Hot.init(g); City.init(g); Protocol.init(g);
   setup(g);
   Locs.setup(g); Sim.recalcCaps(g);
-  Npc.init(g); Rumor.init(g); Arrive.init(g); Press.init(g); Chars.init(g); Deleg.init(g);
+  Npc.init(g); Rumor.init(g); Arrive.init(g); Press.init(g); Dem.init(g); Chars.init(g); Deleg.init(g); Pulso.init(g);
   if (g.deleg && g.objectives && !cfg.mission) g.objectives.push({ fac: 'pol', text: gg => gg.deleg.cur ? 'Delegación del Gobierno: ' + Deleg.text(gg) : 'Delegación del Gobierno: directrices cumplidas ' + gg.deleg.ok + ' · desautorizaciones ' + gg.deleg.ko });
   if (g.arr && g.objectives && !g.cfg.spect) g.objectives.unshift({ fac: 'all', text: gg => Info.text(gg) });
   if (g.objectives && cfg.mode !== 'demo' && g.opinion != null) g.objectives.push({ fac: 'all', text: gg => 'Opinión pública: ' + Math.round(gg.opinion) + ' (' + Opinion.label(gg) + ')' });

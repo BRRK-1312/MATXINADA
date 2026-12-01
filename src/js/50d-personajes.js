@@ -34,8 +34,8 @@ const Chars = {
     if (g.detained > 0) { C.abogT -= 1; if (C.abogT <= 0) { C.abogT = CHARS.abogT; g.detained--; C.freed++; Opinion.add(g, 0.5, 'detenidos liberados'); if (!g.demo) Sim.note(g, 'La abogada ' + C.abog + ' consigue la libertad de un detenido', P === 'rev' ? 'good' : 'info'); } } else C.abogT = CHARS.abogT;
     // fotógrafa: si la policía carga a su lado, escándalo
     const n = C.nid != null && (g.npcs || []).find(q => q.id === C.nid);
-    if (n && g.t >= C.fotoCd && g.groups.some(q => !q.dead && q.fac === 'pol' && q.combatT > 0 && q.members.some(m => !m.dead && dist2(m.x, m.y, n.x, n.y) < CHARS.fotoR * CHARS.fotoR))) {
-      C.fotoCd = g.t + CHARS.fotoCd; C.fotoHits++; Opinion.add(g, 5, 'agresión a una fotógrafa', n.x, n.y); const txt = 'Escándalo: la policía golpea a la fotógrafa ' + C.foto;
+    if (n && g.t >= C.fotoCd && g.groups.some(q => !q.dead && q.fac === 'pol' && q.combatT > 0 && q.orders[0] && (q.orders[0].t === 'fight' || q.orders[0].t === 'attack') && q.members.some(m => !m.dead && dist2(m.x, m.y, n.x, n.y) < CHARS.fotoR * CHARS.fotoR))) {
+      C.fotoCd = g.t + CHARS.fotoCd; C.fotoHits++; Opinion.add(g, 4, 'agresión a una fotógrafa', n.x, n.y); const txt = 'Escándalo: la policía golpea a la fotógrafa ' + C.foto;
       if (!g.demo) { Sim.note(g, txt, P === 'pol' ? 'bad' : 'good', null, { x: n.x, y: n.y }); Timeline.ev(g, 'event', txt, 'rev', n.x, n.y); } } },
   draw(b, g, inView) { const C = g.chars; if (!C) return; const m = C.lostT == null ? Chars.port(g) : null;
     if (m && !m.dead && inView(m.x, m.y, 20)) { const X = Math.round(m.x), Y = Math.round(m.y) - 16; b.fillStyle = OUTLINE; b.fillRect(X - 2, Y - 2, 5, 5); b.fillStyle = '#ffe14d'; b.fillRect(X - 1, Y - 1, 3, 3); b.fillRect(X, Y - 2, 1, 1); b.fillRect(X, Y + 2, 1, 1); b.fillRect(X - 2, Y, 1, 1); b.fillRect(X + 2, Y, 1, 1);

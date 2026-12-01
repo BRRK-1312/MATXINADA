@@ -58,7 +58,7 @@ const Locs = {
     const at = { x: L.x, y: L.y }, nm = LOC_KINDS[L.kind].name; Sim.note(g, 'Abre sus puertas: ' + nm + ' (' + S.name + ')', 'good', 'rev', at); Sim.note(g, 'La revuelta abre un local: ' + nm + ' (' + S.name + ')', 'warn', 'pol', at);
     Timeline.ev(g, 'loc', nm + ': abre', 'rev', L.x, L.y); Sfx.play('cheer', L.x, L.y); Sim.recalcCaps(g); Tips.show(g, 'locOpen'); },
   close(g, L) { if (L.st !== 'open' || LOC_KINDS[L.kind].fac !== 'rev') return; L.kind = null; L.st = 'free'; L.ev = 0; Sim.recalcCaps(g); },
-  evict(g, L) { const S = g.sectors[L.sid], K = LOC_KINDS[L.kind], at = { x: L.x, y: L.y }, verb = K.legal || L.kind === 'radio' ? 'precintado' : 'desalojado';
+  evict(g, L) { Dem.onEvict(g, L); const S = g.sectors[L.sid], K = LOC_KINDS[L.kind], at = { x: L.x, y: L.y }, verb = K.legal || L.kind === 'radio' ? 'precintado' : 'desalojado';
     Opinion.add(g, K.legal ? (Locs.writOn(g, L) ? LOC.writOp : LOC.sealOp) : LOC.evictOp, K.legal ? 'precinto de locales' : 'desalojos', L.x, L.y); L.writT = 0; L.writNote = false; const F = g.fac.pol; F.stats.locEvict = (F.stats.locEvict || 0) + 1;
     Sim.note(g, K.name + ' (' + S.name + '): ' + verb + ' por la policía', 'bad', 'rev', at); Sim.note(g, K.name + ' (' + S.name + '): ' + verb, 'good', 'pol', at); Timeline.ev(g, 'loc', K.name + ': ' + verb, 'pol', L.x, L.y);
     L.kind = null; L.st = 'free'; L.ev = 0; L.blocked = false; L.lockT = g.t + LOC.lock; Sim.recalcCaps(g); },
@@ -209,6 +209,7 @@ function victoryObjectives(g) {
     g.winFn = gg => Press.result(gg);
     return [
       { fac: 'all', text: gg => gg.press ? 'Reivindicación: ' + Press.dem(gg).name : '' },
+      { fac: 'all', text: gg => Dem.objText(gg) },
       { fac: 'rev', text: gg => gg.press ? 'Revuelta: llevar la presión política a 100 (ahora ' + Math.round(gg.press.pres) + ')' : '' },
       { fac: 'pol', text: gg => gg.press ? 'Policía: llevar la normalidad a 100 (ahora ' + Math.round(gg.press.norm) + ')' : '' },
       { fac: 'all', text: gg => 'Al acabar el tiempo gana quien tenga más (quedan ' + fmtTime(Math.max(0, Press.limit(gg) - gg.t)) + ')' },

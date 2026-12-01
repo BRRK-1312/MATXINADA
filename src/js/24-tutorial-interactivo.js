@@ -1,6 +1,20 @@
 // =====================================================================
 // TUTORIAL INTERACTIVO
 // =====================================================================
+// consecuencias de golpear aquí, antes de dar la orden
+const Cons = {
+  list(g, P, x, y, tgt) { const out = [], E = enemyOf(P); if (!tgt) { let bd = 70 * 70; for (const q of g.groups) if (!q.dead && q.fac === E && (q.vis[P] || g.seeAll)) { const d = dist2(q.x, q.y, x, y); if (d < bd) { bd = d; tgt = q; } } }
+    const tx = tgt ? tgt.x : x, ty = tgt ? tgt.y : y, press = Npc.near(g, 'prensa', tx, ty, NPCS.pressR), C = g.deleg && g.deleg.cur;
+    if (P === 'pol') {
+      if (C && C.k === 'nocarga') out.push('La Delegación ha pedido no cargar: te desautorizará (−30 de presupuesto)');
+      if (C && C.k === 'imagen' && press) out.push('La Delegación ha pedido no cargar ante la prensa: te desautorizará');
+      const ch = g.chars, n = ch && ch.nid != null && (g.npcs || []).find(q => q.id === ch.nid); if (n && dist2(n.x, n.y, tx, ty) < 60 * 60) out.push('La fotógrafa ' + ch.foto + ' está ahí: escándalo (opinión +5 para la revuelta)');
+      if (tgt && tgt.sit) out.push('Carga contra una sentada: la ciudad se pondrá del lado de la revuelta');
+      if (g.esc && !Protocol.legal(g)) out.push('Sin aviso de disolución cumplido: la carga cuesta opinión'); }
+    else if (g.phase && g.phase.k === 'conc' && !g.phase.first) out.push('Golpear primero en la concentración: la policía sube la alerta y la opinión se vuelve en contra');
+    if (press) out.push('Prensa delante: lo que pase aquí pesa el doble en la opinión');
+    return out; },
+};
 const Tutorial = {
   steps: [
     { text: 'Haz <b>clic izquierdo</b> sobre unos manifestantes (figuras de colores) para seleccionar su grupo. También puedes pulsar su <b>retrato</b> en la barra de abajo.', check: g => g.sel.length > 0 },
