@@ -39,6 +39,7 @@ const UI = {
     cc.addEventListener('contextmenu', e => { e.preventDefault(); const b = e.target.closest('[data-act="ability"]'); if (b && G) { UI.toggleAuto(); UI.refresh(); } });
     cc.addEventListener('mouseover', e => { UI.tipEl = e.target.closest('button'); UI.cardTip(); });
     cc.addEventListener('mouseleave', () => { UI.tipEl = null; UI.cardTip(); });
+    const fb = $('facBar'); fb.addEventListener('click', e => { const b = e.target.closest('button'); if (b && G && !G.over) UI.cardClick(b, e); }); fb.addEventListener('mouseover', e => { UI.tipEl = e.target.closest('button'); UI.cardTip(); }); fb.addEventListener('mouseleave', () => { UI.tipEl = null; UI.cardTip(); });
     $('selPanel').addEventListener('click', e => { const d = e.target.closest('.mc[data-gid]'); if (!d || !G) return; const gr = G.groups.find(x => x.id === +d.dataset.gid); if (!gr) return; G.sel = e.shiftKey ? G.sel.filter(x => x !== gr) : [gr]; UI.refresh(); });
     pb.addEventListener('mousedown', e => { if (!G) return; if (e.target.closest('[data-idle]')) { e.preventDefault(); UI.nextIdle(); return; } const u = e.target.closest('[data-unhide]'); if (u) { e.preventDefault(); UI.unhide(+u.dataset.unhide); return; }
       const uq = e.target.closest('[data-unq]'); if (uq) { e.preventDefault(); if (!UI.locked() && Sim.unrecruit(G, G.cfg.faction, +uq.dataset.unq)) { Sfx.play('tick'); Sim.note(G, 'Incorporación cancelada', 'info', G.cfg.faction); } UI.refresh(); return; }
@@ -283,8 +284,9 @@ const UI = {
       case 'objectives': UI.toggleObjectives(); break;
       case 'ability': UI.abilityAction(); break;
       case 'ability2': UI.ability2Action(); break;
-      case 'form': UI.cycleForm(); break;
-      case 'stance': UI.cycleStance(); break;
+      case 'form': if (UI.propMode()) UI.doAction('pmarcha'); else UI.cycleForm(); break;
+      case 'stance': if (UI.propMode()) UI.doAction('presistir'); else UI.cycleStance(); break;
+      case 'bando': { const b = $('facBar').querySelector('[data-conv],[data-reinf]'); if (b) UI.cardClick(b, e); } break;
       case 'hold': UI.doAction('hold', e.shiftKey); break;
       case 'stop': UI.doAction('stop'); break;
       case 'regroup': UI.doAction('regroup'); break;
@@ -368,7 +370,7 @@ const UI = {
     UI.cursor(overCv);
     UI.tooltip();
     UI.notes();
-    UI.tipBox(); Dil.box();
+    UI.tipBox(); Dil.box(); UI.stack();
     $('pauseBanner').hidden = (!G.paused && !(G.hs && G.hs.stage === 'run')) || !!G.over || !!(G.hs && G.hs.stage === 'cover'); $('pauseFrame').hidden = !G.paused || !!G.over || !!G.editor;
     if (G.hs && G.hs.stage === 'cover' && $('hsCover').hidden && $('modal').hidden && !G.over) HotSeat.cover(G);
     const pbt = G.hs ? (G.hs.stage === 'run' ? '▶ SIMULANDO · quedan ' + Math.ceil(G.hs.runT) + ' s · mira lo que pasa' : '✎ TURNO DE ' + FACTIONS[G.cfg.faction].name.toUpperCase() + ' — da tus órdenes y pulsa ESPACIO para terminar el turno') : G.autoPauseWhy ? 'PAUSA: ' + G.autoPauseWhy + ' · ESPACIO reanuda' : 'PAUSA · ESPACIO reanuda'; if ($('pauseBanner').textContent !== pbt) $('pauseBanner').textContent = pbt;
@@ -417,7 +419,7 @@ const UI = {
   tipBox() {
     const el = $('tipBox'); const q = G.tipQ || [];
     if (!q.length || !Settings.v.tips || G.over) { el.hidden = true; return; }
-    el.hidden = false; el.style.top = 'auto'; el.style.bottom = ($('bottomPanel').offsetHeight + 12) + 'px';
+    el.hidden = false; el.style.top = 'auto'; el.style.setProperty('bottom', ($('bottomPanel').offsetHeight + (innerWidth <= 700 ? 160 : 12)) + 'px', 'important');
     const eu = Settings.v.lang === 'eu' && TIPS_EU[q[0]]; const h = `<div class="ph">Consejo${q.length > 1 ? ' (' + q.length + ')' : ''}</div><div${eu ? ' data-noi18n' : ''}>${eu || TIPS[q[0]]}</div><div class="acts"><button data-tip="ok">Entendido</button><button data-tip="off">No mostrar más consejos</button></div>`;
     if (el._h !== h) { el.innerHTML = h; el._h = h; }
   },
@@ -447,10 +449,32 @@ const UI = {
   },
   // ------------------------------------------------------------------ barra inferior: tarjeta de órdenes · selección · minimapa
   // botón de la tarjeta. o: { a: atributos data, ic: icono, n: nombre, d: descripción, k: tecla, c: coste (ficha), b: cifra en la esquina, w: por qué no se puede, cls, x: extra }
+  // acciones del bando: siempre a mano en la barra lateral, tenga lo que tenga seleccionado
+  facSlots(P, F, C, kn) { const slot = new Array(15).fill('');
+      if (P === 'pol' && Arrive.on(G)) { const w = Reinf.can(G); slot[8] = C({ a: 'data-reinf="1"', ic: ico('van'), k: kn('bando'), n: 'Refuerzos de otra comisaría', d: 'Llegan tres unidades de agentes en unos ' + REINF.eta + ' s y no ocupan mando durante ' + Math.round(REINF.dur / 60) + ' minutos. La revuelta se entera.', c: REINF.cost + ' presupuesto · cada ' + REINF.cd + ' s', b: REINF.cost, w }); }
+      if (P === 'pol') { const c = Drone.can(G, P); slot[9] = C({ a: 'data-drone="1"', ic: ico('drone'), n: 'Dron de vigilancia', d: 'Revela una zona amplia durante ' + DRONE.dur + ' s, también de noche. Disponible desde alerta ' + DRONE.alert + '.', k: kn('drone'), b: DRONE.cost, w: c.ok ? null : c.why }); }
+      if (P === 'rev' && Arrive.on(G)) { const w = Arrive.can(G); slot[11] = C({ a: 'data-conv="1"', ic: ico('megafono'), k: kn('bando'), n: 'Convocar', d: 'Llama a la gente a un punto del mapa por redes y megafonía: durante ' + ARR.convT + ' s llega el ' + Math.round((ARR.convK - 1) * 100) + ' % más de gente y va hacia allí. Si no hay ningún grupo, se forma uno espontáneo.', c: ARR.convCost + ' apoyo · cada ' + ARR.convCd + ' s', b: ARR.convCost, w, cls: G.arr && G.arr.convT > G.t ? 'on' : '' }); }
+      slot[10] = C({ a: 'data-rally="1"', ic: ico('rally'), n: 'Punto de reunión', d: 'Los grupos nuevos van allí solos. Clic derecho en el mapa lo quita.', k: kn('rally'), cls: F.rally ? 'on' : '' });
+      if (P === 'pol' && G.esc) { const E = G.esc, nx = ESC[E.lvl + 1], legal = Protocol.legal(G), w = E.warn != null && !legal ? Math.ceil((E.wt || PROTO.warnT) - (G.t - E.warn)) : 0;
+        slot[11] = C({ a: 'data-proto="warn"', ic: ico('megapol'), n: 'Aviso de disolución', d: 'La gente tiene ' + PROTO.warnT + ' s para irse (parte se marcha); después podrás escalar sin coste de opinión', c: 'Protocolo: ' + ESC[E.lvl].name, cls: E.warn != null ? 'on' : '', b: w ? w + 's' : E.warn != null ? '✓' : null });
+        if (nx) slot[12] = C({ a: 'data-proto="up"', ic: ico('siren'), n: 'Escalar a ' + nx.name, d: nx.desc, c: legal ? (G.t - E.lastT < PROTO.stepT ? 'Escalada precipitada: cuesta ' + PROTO.rushOp + ' de opinión' : 'Sin coste: el aviso está cumplido') : 'Sin aviso cumplido: cuesta ' + PROTO.noWarnOp + ' de opinión', cls: legal ? '' : 'hot', b: '▲' });
+        if (E.lvl > 0) slot[13] = C({ a: 'data-proto="down"', ic: ico('peace'), n: 'Rebajar a ' + ESC[E.lvl - 1].name, b: '▼' }); }
+    return slot.filter(Boolean); },
+  facBar() { const el = $('facBar'); if (!el || !G) return; const P = G.cfg.faction, F = G.fac[P], K = Settings.v.keys, kn = k => Settings.keyName(K[k]), C = UI.cbtn;
+    const acts = UI.facSlots(P, F, C, kn); acts.push(C({ a: 'data-pop="rec"', ic: ico('plus'), n: P === 'rev' ? 'Incorporar grupos' : 'Incorporar unidades', s: 'Incorporar', d: 'Abre la página para incorporar grupos nuevos (después, un número del 1 al 9).', k: kn('recruit'), cls: UI.pop === 'rec' ? 'on' : '' }));
+    patchHTML(el, `<div class="cph">${P === 'rev' ? 'Asamblea' : 'Jefatura'}</div><div class="fbg">${acts.join('')}</div>`); },
   cbtn(o) { const at = (k, v) => v ? ` data-${k}="${escapeHtml(String(v))}"` : '';
-    return `<button class="cb${o.cls ? ' ' + o.cls : ''}${o.w ? ' dis' : ''}" ${o.a}${at('tn', o.n)}${at('td', o.d)}${at('tk', o.k)}${at('tc', o.c)}${at('tw', o.w)} aria-label="${escapeHtml(o.n)}">${o.ic}${o.k ? `<span class="ck">${escapeHtml(o.k)}</span>` : ''}${o.b != null ? `<span class="cc">${o.b}</span>` : ''}${o.x || ''}</button>`; },
+    return `<button class="cb${o.cls ? ' ' + o.cls : ''}${o.w ? ' dis' : ''}" ${o.a}${at('tn', o.n)}${at('td', o.d)}${at('tk', o.k)}${at('tc', o.c)}${at('tw', o.w)} aria-label="${escapeHtml(o.n)}">${o.ic}<span class="cl">${escapeHtml(UI.short(o))}</span>${o.k ? `<span class="ck">${escapeHtml(o.k)}</span>` : ''}${o.b != null ? `<span class="cc">${o.b}</span>` : ''}${o.x || ''}</button>`; },
+  // etiqueta corta de cada botón (la descripción larga sigue en el recuadro de ayuda)
+  short(o) { if (o.s) return o.s; const n = String(o.n || ''); const M = [['Incorporar con el teclado', '1-9'], ['Proponer resistir', 'Resistir'], ['Proponer marcha', 'Proponer'], ['Punto de reunión', 'Reunión'], ['Aviso de disolución', 'Aviso'], ['Refuerzos de otra comisaría', 'Refuerzos'], ['Dron de vigilancia', 'Dron'], ['Combatir', 'Atacar'], ['Guardar como Mío', 'Guardar'], ['Escalar a', 'Escalar'], ['Rebajar a', 'Rebajar'], ['Incorporar ', null], ['Postura ', null], ['Formación ', null], ['Detenciones', 'Arrestos'], ['Reagrupar', 'Reagrupar']];
+    for (const [k, v] of M) if (n.startsWith(k)) { const r = v || n.slice(k.length); return r.charAt(0).toUpperCase() + r.slice(1).split(' ')[0]; }
+    const w = n.split(/[ :·(]/)[0]; return w.length > 11 ? w.slice(0, 10) + '.' : w; },
+  // en vertical, el panel de abajo crece: retratos, botones táctiles y consejos se colocan encima de él
+  stack() { const narrow = innerWidth <= 700, h = $('bottomPanel').offsetHeight; if (narrow === UI._narrow && h === UI._bh) return; UI._narrow = narrow; UI._bh = h;
+    for (const [id, off] of [['portraits', 6], ['touchBar', 70]]) { const el = $(id); if (narrow) el.style.setProperty('bottom', (h + off) + 'px', 'important'); else el.style.removeProperty('bottom'); } },
+  propMode() { const own = UI.ownSel(); return G.cfg.faction === 'rev' && Asamblea.on(G) && own.length > 0 && own.every(q => q.type === 'manif'); },
   cardClick(b, e) {
-    const d = b.dataset, P = G.cfg.faction; Sfx.play('tick');
+    const d = b.dataset, P = G.cfg.faction; Sfx.play('tick'); if (d.why) { UI.flash(I18n.t(d.why)); return; }
     if (d.back) { UI.pop = null; UI.buildMenuOpen = false; }
     else if (d.loc && P === 'pol') { const L = UI.selLoc; if (!L || UI.locked()) return;
       if (d.loc === 'writ') { const why = Locs.writ(G, L); if (why) UI.flash('No se puede pedir: ' + why); }
@@ -578,7 +602,7 @@ const UI = {
     } else if (!own.length || UI.pop === 'rec') {
       // página del bando: incorporar, punto de reunión, protocolo y dron. Los números solo funcionan tras pulsar la tecla de incorporar
       const armed = UI.pop === 'rec'; page = (P === 'rev' ? 'Asamblea' : 'Jefatura') + (armed ? ' · elige con 1-9' : '');
-      FACTION_TYPES[P].forEach((t, i) => { const T = UNIT_TYPES[t]; let why = null;
+      FACTION_TYPES[P].filter(t => !(t === 'manif' && Arrive.on(G))).forEach((t, i) => { const T = UNIT_TYPES[t]; let why = null;
         if (T.unlockAlert && F.alert < T.unlockAlert) why = 'Requiere alerta ' + T.unlockAlert;
         else if (G.cfg.mission && MISSIONS[G.cfg.mission].lockTypes && MISSIONS[G.cfg.mission].lockTypes.includes(t)) why = 'No disponible';
         else if (t === 'manif' && Arrive.on(G)) why = 'La gente llega sola: usa Convocar';
@@ -586,14 +610,6 @@ const UI = {
         else if (Sim.coordUsed(G, P) + T.coord > F.cap) why = FACTIONS[P].res.c + ' completa';
         const nq = F.queue.filter(q => q.type === t).length;
         slot[i] = C({ a: `data-rec="${t}"` + (armed ? ` data-n="${i + 1}"` : ''), ic: `<span class="ico ico-${t}"></span>`, n: 'Incorporar ' + T.name, d: T.desc, c: T.members + ' personas · ' + T.cost.a + ' ' + FACTIONS[P].res.a.toLowerCase() + ' · Shift+clic: ×5', k: armed ? String(i + 1) : '', b: T.cost.a, w: why, x: nq ? `<span class="cq">${nq}</span>` : '' }); });
-      if (P === 'pol' && Arrive.on(G)) { const w = Reinf.can(G); slot[8] = C({ a: 'data-reinf="1"', ic: ico('siren'), n: 'Refuerzos de otra comisaría', d: 'Llegan tres unidades de agentes en unos ' + REINF.eta + ' s y no ocupan mando durante ' + Math.round(REINF.dur / 60) + ' minutos. La revuelta se entera.', c: REINF.cost + ' presupuesto · cada ' + REINF.cd + ' s', b: REINF.cost, w }); }
-      if (P === 'pol') { const c = Drone.can(G, P); slot[9] = C({ a: 'data-drone="1"', ic: ico('drone'), n: 'Dron de vigilancia', d: 'Revela una zona amplia durante ' + DRONE.dur + ' s, también de noche. Disponible desde alerta ' + DRONE.alert + '.', k: kn('drone'), b: DRONE.cost, w: c.ok ? null : c.why }); }
-      if (P === 'rev' && Arrive.on(G)) { const w = Arrive.can(G); slot[11] = C({ a: 'data-conv="1"', ic: ico('opinion'), n: 'Convocar', d: 'Llama a la gente a un punto del mapa por redes y megafonía: durante ' + ARR.convT + ' s llega el ' + Math.round((ARR.convK - 1) * 100) + ' % más de gente y va hacia allí. Si no hay ningún grupo, se forma uno espontáneo.', c: ARR.convCost + ' apoyo · cada ' + ARR.convCd + ' s', b: ARR.convCost, w, cls: G.arr && G.arr.convT > G.t ? 'on' : '' }); }
-      slot[10] = C({ a: 'data-rally="1"', ic: ico('flag'), n: 'Punto de reunión', d: 'Los grupos nuevos van allí solos. Clic derecho en el mapa lo quita.', k: kn('rally'), cls: F.rally ? 'on' : '' });
-      if (P === 'pol' && G.esc) { const E = G.esc, nx = ESC[E.lvl + 1], legal = Protocol.legal(G), w = E.warn != null && !legal ? Math.ceil((E.wt || PROTO.warnT) - (G.t - E.warn)) : 0;
-        slot[11] = C({ a: 'data-proto="warn"', ic: ico('opinion'), n: 'Aviso de disolución', d: 'La gente tiene ' + PROTO.warnT + ' s para irse (parte se marcha); después podrás escalar sin coste de opinión', c: 'Protocolo: ' + ESC[E.lvl].name, cls: E.warn != null ? 'on' : '', b: w ? w + 's' : E.warn != null ? '✓' : null });
-        if (nx) slot[12] = C({ a: 'data-proto="up"', ic: ico('siren'), n: 'Escalar a ' + nx.name, d: nx.desc, c: legal ? (G.t - E.lastT < PROTO.stepT ? 'Escalada precipitada: cuesta ' + PROTO.rushOp + ' de opinión' : 'Sin coste: el aviso está cumplido') : 'Sin aviso cumplido: cuesta ' + PROTO.noWarnOp + ' de opinión', cls: legal ? '' : 'hot', b: '▲' });
-        if (E.lvl > 0) slot[13] = C({ a: 'data-proto="down"', ic: ico('peace'), n: 'Rebajar a ' + ESC[E.lvl - 1].name, b: '▼' }); }
       slot[14] = armed ? back : C({ a: 'data-pop="rec"', ic: '<b class="cnum">1-9</b>', n: 'Incorporar con el teclado', d: 'Pulsa esta tecla y después el número del grupo.', k: kn('recruit') });
     } else {
       const one = own.length === 1 ? own[0] : null, T1 = one ? UNIT_TYPES[one.type] : null, om = UI.mode && UI.mode.k === 'order' ? UI.mode.t : null;
@@ -606,24 +622,27 @@ const UI = {
       slot[5] = C({ a: 'data-pop="form"', ic: FORM_ORDER.find(allF) ? formGlyph(FORM_ORDER.find(allF)) : ico('form'), n: 'Formación', d: 'Cómo se coloca el grupo. La tecla pasa a la siguiente; el botón abre todas.', c: FORM_ORDER.find(allF) ? 'Ahora: ' + FORMS[FORM_ORDER.find(allF)].name.toLowerCase() : '', k: kn('form') });
       slot[6] = C({ a: 'data-pop="stance"', ic: ico(allS('agresiva') ? 'fight' : allS('pasiva') ? 'peace' : 'stance'), n: 'Postura', d: 'Actitud, actuar solo (defender, presionar, escoltar) y automatismos. La tecla pasa a la siguiente actitud; el botón abre todo.', c: STANCE_ORDER.find(allS) ? 'Ahora: ' + STANCES[STANCE_ORDER.find(allS)].name.toLowerCase() : '', k: kn('stance'), cls: own.some(q => q.plan) ? 'gold' : '' });
       if (P === 'rev' && Asamblea.on(G) && own.every(q => q.type === 'manif')) { const cd = Math.max(0, ...own.map(q => Math.ceil((q.asmCD || 0) - G.t))), pc = Math.round(own.reduce((a, q) => a + Asamblea.chance(G, q, 'marcha'), 0) / own.length * 100);
-        slot[5] = C({ a: 'data-act="pmarcha"', ic: ico('opinion'), n: 'Proponer marcha', d: 'Propones a la asamblea ir a un punto (haz clic en el destino). Cada grupo decide: sí, la mitad o no. Si acepta, sale con ánimo y obedece rápido durante un minuto. Ayudan la moral, la cohesión y tener a la portavoz (★) en el grupo.', c: 'Probabilidad de sí: ' + pc + ' %', cls: om === 'pmarcha' ? 'on' : '', x: cd ? `<span class="kcd">${cd} s</span>` : '' });
-        slot[6] = C({ a: 'data-act="presistir"', ic: ico('stance'), n: 'Proponer resistir', d: 'Propones quedarse aquí y aguantar en postura defensiva. Con la policía cerca cuesta más convencer.', c: 'Probabilidad de sí: ' + Math.round(own.reduce((a, q) => a + Asamblea.chance(G, q, 'resistir'), 0) / own.length * 100) + ' %', x: cd ? `<span class="kcd">${cd} s</span>` : '' }); }
+        slot[5] = C({ a: 'data-act="pmarcha"', ic: ico('vote'), k: kn('form'), n: 'Proponer marcha', d: 'Propones a la asamblea ir a un punto (haz clic en el destino). Cada grupo decide: sí, la mitad o no. Si acepta, sale con ánimo y obedece rápido durante un minuto. Ayudan la moral, la cohesión y tener a la portavoz (★) en el grupo.', c: 'Probabilidad de sí: ' + pc + ' %', cls: om === 'pmarcha' ? 'on' : '', x: cd ? `<span class="kcd">${cd} s</span>` : '' });
+        slot[6] = C({ a: 'data-act="presistir"', ic: ico('arms'), k: kn('stance'), n: 'Proponer resistir', d: 'Propones quedarse aquí y aguantar en postura defensiva. Con la policía cerca cuesta más convencer.', c: 'Probabilidad de sí: ' + Math.round(own.reduce((a, q) => a + Asamblea.chance(G, q, 'resistir'), 0) / own.length * 100) + ' %', x: cd ? `<span class="kcd">${cd} s</span>` : '' }); }
       if (one && one.alive >= 4) slot[7] = C({ a: 'data-act="split"', ic: ico('split'), n: 'Dividir', d: 'Parte el grupo en dos mitades. El grupo nuevo ocupa una coordinación más.', k: kn('split') });
       else if (own.length > 1 && own.every(q => q.type === own[0].type)) slot[7] = C({ a: 'data-act="merge"', ic: ico('merge'), n: 'Fusionar', d: 'Une los grupos del mismo tipo en uno.', k: kn('merge') });
+      else slot[7] = C({ a: 'data-why="Dividir: selecciona un solo grupo de 4 o más. Fusionar: selecciona varios del mismo tipo"', ic: ico('split'), n: 'Dividir', d: 'Selecciona un solo grupo de 4 o más para dividirlo, o varios del mismo tipo para fusionarlos.', w: 'Uno para dividir, varios para fusionar' });
       if (P === 'rev') slot[8] = C({ a: 'data-act="dilute"', ic: ico('dilute'), n: 'Diluirse', d: 'El grupo desaparece entre el vecindario y puede reaparecer en un punto de reunión o en un sector propio; tarda ' + DILUTE.minT + ' s más el tiempo de cruzar la distancia. No en combate.', k: kn('dilute') });
       const dt2 = own.filter(q => DETAIN_TYPES.includes(q.type)); if (P === 'pol' && dt2.length) { const on = dt2.every(q => q.detain); slot[8] = C({ a: 'data-act="detain"', ic: ico('detain'), n: 'Detenciones', d: 'Quien cae ante este grupo queda detenido y no vuelve; cada detención lo inmoviliza ' + DETAIN.lock + ' s y sube la opinión a favor de la revuelta.', c: on ? 'Activadas' : 'Desactivadas', k: kn('detain'), cls: on ? 'on' : '' }); }
       if (P === 'rev' && own.every(q => q.type === 'manif' || q.type === 'anim')) { const on = own.every(q => q.sit); slot[9] = C({ a: 'data-act="sit"', ic: ico('peace'), n: on ? 'Levantarse' : 'Sentada', d: 'La gente se sienta en el sitio: no golpea, la empujan mucho menos, cuenta un 40 % más para el sector y la moral sube. Cargar contra una sentada pesa mucho en la opinión pública. Cualquier orden de moverse la levanta.', k: kn('drone'), cls: on ? 'on' : '' }); }
-      else if (own.length > 1) slot[9] = C({ a: 'data-pop="dep"', ic: ico('deploy'), n: 'Despliegue', d: 'Coloca a los grupos seleccionados en cordón, tenaza, retaguardia o en una disposición tuya.' });
+      else if (P === 'rev') slot[9] = C({ a: 'data-why="Solo con manifestantes o animación seleccionados"', ic: ico('sit'), n: 'Sentada', d: 'Solo con manifestantes o animación seleccionados.', w: 'Solo manifestantes o animación' });
+      if (own.length > 1) slot[13] = C({ a: 'data-pop="dep"', ic: ico('deploy'), n: 'Despliegue', d: 'Coloca a los grupos seleccionados en cordón, tenaza, retaguardia o en una disposición tuya.' });
       const A = (one ? T1 : UNIT_TYPES[own[0].type]).ability, cdv = one ? (one.abilityCD > 0 ? Math.ceil(one.abilityCD) + ' s' : one.abilityT > 0 ? 'activa' : '') : '', au = own.every(q => q.autoAbil);
       slot[10] = C({ a: 'data-act="ability"', ic: ico('abil'), n: A.name, d: A.desc, c: 'Clic derecho: automática ' + (au ? '(activada)' : '(desactivada)'), k: kn('ability'), cls: 'gold' + (au ? ' auto' : '') + (one && one.abilityCD > 0 ? ' dis' : ''), x: (cdv ? `<span class="kcd">${cdv}</span>` : '') + (au ? '<span class="kau">AUTO</span>' : '') });
       if (one && T1.ability2) slot[11] = C({ a: 'data-act="ability2"', ic: ico('fire'), n: T1.ability2.name, d: T1.ability2.desc, c: T1.ability2.cost + ' ' + resM, k: kn('ability2'), cls: 'gold' + ((one.ability2CD || 0) > 0 ? ' dis' : ''), x: (one.ability2CD || 0) > 0 ? `<span class="kcd">${Math.ceil(one.ability2CD)} s</span>` : '' });
-      if (own.some(q => UNIT_TYPES[q.type].builder)) slot[12] = C({ a: 'data-act="build"', ic: ico('build'), n: 'Construir', d: 'Barricadas y puestos. Los levantan los constructores.', k: kn('build') });
-      slot[13] = C({ a: 'data-rally="1"', ic: ico('flag'), n: 'Punto de reunión', d: 'Los grupos nuevos van allí solos. Clic derecho en el mapa lo quita.', k: kn('rally'), cls: F.rally ? 'on' : '' });
-      slot[14] = C({ a: 'data-pop="rec"', ic: ico('plus'), n: P === 'rev' ? 'Asamblea: incorporar grupos' : 'Jefatura: incorporar, protocolo y dron', d: 'Abre la página del bando sin perder la selección.', k: kn('recruit') });
+      if (!own.some(q => UNIT_TYPES[q.type].builder)) slot[12] = C({ a: 'data-why="Solo los constructores y Logística levantan estructuras"', ic: ico('build'), n: 'Construir', d: 'Barricadas y puestos: los levantan los constructores (revuelta) y Logística (policía).', w: P === 'rev' ? 'Solo constructores' : 'Solo Logística' });
+      else slot[12] = C({ a: 'data-act="build"', ic: ico('build'), n: 'Construir', d: 'Barricadas y puestos. Los levantan los constructores.', k: kn('build') });
+      if (own.length <= 1) slot[13] = C({ a: 'data-why="Selecciona dos o más grupos para desplegarlos juntos"', ic: ico('deploy'), n: 'Despliegue', d: 'Coloca a varios grupos en cordón, tenaza o retaguardia. Selecciona dos o más grupos.', w: 'Selecciona varios grupos' });
+      if (slot[5] && /pmarcha/.test(slot[5])) slot[14] = C({ a: 'data-pop="form"', ic: ico('form'), n: 'Formación y postura', s: 'Formación', d: 'Con manifestantes, Formación y Postura pasan aquí: en su sitio están las propuestas a la asamblea.' });
     }
     const grid = `<div class="cph">${page}</div><div class="cgrid">${slot.map(s => s || '<span class="cb0"></span>').join('')}</div>`;
     $('bottomPanel').classList.toggle('fac-pol', P === 'pol');
-    patchHTML($('selPanel'), card); patchHTML($('cmdCard'), grid); UI.cardTip();
+    patchHTML($('selPanel'), card); patchHTML($('cmdCard'), grid); UI.facBar(); UI.cardTip();
   },
   refreshObjectives() {
     if (!G) return; const P = G.cfg.faction;

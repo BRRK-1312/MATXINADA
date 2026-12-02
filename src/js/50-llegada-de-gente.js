@@ -15,7 +15,7 @@ const Arrive = {
     for (const s of pl) { if (stops.length >= 5) break; const nf = Nav.nearestFree(g, s.cx + 3, s.cy + 3, 6); if (nf && stops.every(q => dist(q.tx, q.ty, nf[0], nf[1]) > 25)) stops.push({ tx: nf[0], ty: nf[1], name: 'el metro de ' + s.name.replace(/ · \d+$/, ''), metro: true }); }
     for (const s of stops) { s.x = (s.tx + .5) * TILE; s.y = (s.ty + .5) * TILE; s.pool = 0; }
     g.arr = { stops, acc: 0, convT: 0, cx: 0, cy: 0, convCD: 0, flows: [], pools: [], total: 0, noteT: -99 };
-    if (g.cfg.mission && g.cfg.faction === 'rev') Sim.note(g, 'Irá llegando gente por los accesos (▸) y el metro (M). Con Convocar, en la página de la Asamblea, la llamas a donde la necesites', 'info', 'rev'); },
+    if (g.cfg.mission && g.cfg.faction === 'rev') Sim.note(g, 'Irá llegando gente por los accesos (▸) y el metro (M). Con Convocar (barra de la Asamblea, a la derecha, o tecla K) la llamas a donde la necesites', 'info', 'rev'); },
   rate(g) { const A = g.arr, M = City.moment(g); let r = ARR.base * M.k * Opinion.revMult(g) * Phase.recruitMult(g) * Quick.recruitMult(g) * (1 + 0.05 * Math.min(8, sectorsOwned(g, 'rev'))) * Pulso.arrK(g);
     if (A.convT > g.t) r *= ARR.convK; if (Protocol.warned(g)) r *= 0.5; if (g.esc && g.esc.lvl >= 3) r *= 0.8; // el miedo también cuenta
     return r; },

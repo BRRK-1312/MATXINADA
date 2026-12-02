@@ -222,6 +222,13 @@ body.touch .cb { width:56px; height:52px; } body.touch .cgrid { grid-template-co
 .cb .cq { position:absolute; right:-5px; top:-6px; min-width:14px; background:var(--good); color:#06140c; font-size:10px; font-weight:bold; line-height:14px; text-align:center; }
 .cb .kcd { position:absolute; left:0; right:0; bottom:0; background:rgba(0,0,0,.8); color:var(--warn); font-size:10px; line-height:13px; text-align:center; white-space:nowrap; }
 .cb .kau { position:absolute; right:0; top:0; background:var(--warn); color:var(--ink); font-size:8px; font-weight:bold; line-height:10px; padding:0 2px; }
+.cb .cl { display:none; }
+body.cbtext #cmdCard { width:362px; } body.cbtext .cgrid { grid-template-columns:repeat(5, 66px); grid-auto-rows:47px; gap:3px; } body.cbtext .cb { width:66px; height:47px; flex-direction:column; justify-content:flex-start; padding-top:5px; }
+body.cbtext .cb .cl { display:block; position:absolute; left:1px; right:1px; bottom:2px; font-size:10px; line-height:11px; letter-spacing:-0.2px; text-align:center; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; color:#e8e0d0; }
+body.cbtext .cb .ico2 { width:20px; height:20px; } body.cbtext .cb .ico { width:24px; height:24px; } body.cbtext .cb .cc { bottom:auto; top:0; right:2px; } body.cbtext .cb.on .cl { color:var(--ink); } body.cbtext .cb.dis .cl { color:#8a8494; }
+#facBar { flex:none; display:flex; flex-direction:column; padding:6px 8px; border-left:2px solid #2e2839; pointer-events:auto; } #facBar .fbg { display:grid; grid-template-columns:repeat(2, 66px); grid-auto-rows:47px; gap:3px; margin-top:4px; }
+body:not(.cbtext) #facBar .fbg { grid-template-columns:repeat(2, 50px); grid-auto-rows:46px; }
+#facBar .cb { width:auto; } body.cbtext #facBar .cb { height:47px; } #hud #facBar { position:static; }
 .cb .ico { width:32px; height:32px; } .cb svg.fg { width:36px; height:20px; } .cb .cnum { font:15px/1 var(--stencil); letter-spacing:1px; }
 .cb0 { width:50px; height:46px; border:2px solid #221d2b; }
 .kcause b.cpos { color:#1d7a50; } .kcause b.cneg { color:#b0182c; } .kcause { display:block !important; }
@@ -249,7 +256,14 @@ body.touch .cb { width:56px; height:52px; } body.touch .cgrid { grid-template-co
 #tipBox { right:12px; }
 body.editing #bottomPanel { left:auto; background:none; border:0; box-shadow:none; pointer-events:none; } body.editing #minimapWrap { pointer-events:auto; background:#17141d; border:2px solid #2e2839; }
 @media (max-width:1100px) { .kcard.one { grid-template-columns:auto minmax(0, 1fr); } .kcard.one .kbars { grid-column:1 / -1; grid-template-columns:auto 1fr auto 1fr; } .kmeta { display:none; } #clock small.city { display:none; } }
-/* pantallas pequeñas: móvil en vertical y en horizontal */
+/* pantallas pequeñas: móvil en vertical y en horizontal (los botones, solo con icono: el texto no cabe) */
+@media (max-width:700px), (max-height:460px) {
+  body.cbtext #cmdCard { width:auto; } body.cbtext .cb .cl { display:none; } body.cbtext .cb { padding-top:0; justify-content:center; }
+  #facBar { border-left:0; padding:2px 6px; } #facBar .fbg, body:not(.cbtext) #facBar .fbg { grid-template-columns:repeat(5, 44px); grid-auto-rows:42px; } body.cbtext #facBar .cb { height:42px; }
+}
+@media (max-width:700px) and (orientation:portrait) { #minimapWrap { display:none !important; } }
+@media (max-width:700px) { body.cbtext .cgrid { grid-template-columns:repeat(5, 44px); grid-auto-rows:42px; gap:3px; } body.cbtext .cb { width:44px; height:42px; } #facBar .fbg, body:not(.cbtext) #facBar .fbg { grid-template-columns:repeat(2, 44px); } #cmdCard, body.cbtext #cmdCard { width:auto; padding-right:4px; } }
+@media (max-height:460px) { body.cbtext .cgrid { grid-template-columns:repeat(5, 40px); grid-auto-rows:36px; gap:2px; } body.cbtext .cb { width:40px; height:36px; } #facBar .fbg, body:not(.cbtext) #facBar .fbg { grid-template-columns:repeat(2, 40px); grid-auto-rows:36px; } body.cbtext #facBar .cb { height:36px; } }
 @media (max-width:700px) {
   #topbar { gap:4px; overflow:hidden; } #topbar .res { padding:2px 4px; } #topbar .res .opbar, #resP .prbar { width:30px; } #modeLabel, #resX { display:none; }
   #clock { font-size:18px; } #btnHelp { display:none; } #topbar .sub, #clock small { display:none; }
@@ -260,7 +274,7 @@ body.editing #bottomPanel { left:auto; background:none; border:0; box-shadow:non
   #mainObj { min-width:0; max-width:calc(100vw - 16px); font-size:11px; } #notes { right:6px; left:6px; align-items:stretch; } #notes > * { font-size:11px; }
   #bottomPanel { height:auto; flex-wrap:wrap; } #selPanel { display:none; } #minimapWrap { padding:2px 4px; } #minimap { max-width:110px; height:auto; } #attrib { display:none; }
   body.touch .cb, .cb { width:44px; height:42px; } body.touch .cgrid, .cgrid { grid-template-columns:repeat(5, 44px); grid-auto-rows:42px; gap:3px; }
-  #portraits { max-width:calc(100vw - 16px); bottom:166px !important; } #objPanel { left:6px; right:6px; width:auto; }
+  #portraits { max-width:calc(100vw - 16px); } #objPanel { left:6px; right:6px; width:auto; }
 }
 @media (max-height:460px) {
   #bottomPanel { height:132px; } #selPanel .kdesc, #selPanel .kmeta, #attrib { display:none; } #minimap { max-height:96px; width:auto; }

@@ -232,6 +232,13 @@ body.touch .cb { width:56px; height:52px; } body.touch .cgrid { grid-template-co
 .cb .cq { position:absolute; right:-5px; top:-6px; min-width:14px; background:var(--good); color:#06140c; font-size:10px; font-weight:bold; line-height:14px; text-align:center; }
 .cb .kcd { position:absolute; left:0; right:0; bottom:0; background:rgba(0,0,0,.8); color:var(--warn); font-size:10px; line-height:13px; text-align:center; white-space:nowrap; }
 .cb .kau { position:absolute; right:0; top:0; background:var(--warn); color:var(--ink); font-size:8px; font-weight:bold; line-height:10px; padding:0 2px; }
+.cb .cl { display:none; }
+body.cbtext #cmdCard { width:362px; } body.cbtext .cgrid { grid-template-columns:repeat(5, 66px); grid-auto-rows:47px; gap:3px; } body.cbtext .cb { width:66px; height:47px; flex-direction:column; justify-content:flex-start; padding-top:5px; }
+body.cbtext .cb .cl { display:block; position:absolute; left:1px; right:1px; bottom:2px; font-size:10px; line-height:11px; letter-spacing:-0.2px; text-align:center; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; color:#e8e0d0; }
+body.cbtext .cb .ico2 { width:20px; height:20px; } body.cbtext .cb .ico { width:24px; height:24px; } body.cbtext .cb .cc { bottom:auto; top:0; right:2px; } body.cbtext .cb.on .cl { color:var(--ink); } body.cbtext .cb.dis .cl { color:#8a8494; }
+#facBar { flex:none; display:flex; flex-direction:column; padding:6px 8px; border-left:2px solid #2e2839; pointer-events:auto; } #facBar .fbg { display:grid; grid-template-columns:repeat(2, 66px); grid-auto-rows:47px; gap:3px; margin-top:4px; }
+body:not(.cbtext) #facBar .fbg { grid-template-columns:repeat(2, 50px); grid-auto-rows:46px; }
+#facBar .cb { width:auto; } body.cbtext #facBar .cb { height:47px; } #hud #facBar { position:static; }
 .cb .ico { width:32px; height:32px; } .cb svg.fg { width:36px; height:20px; } .cb .cnum { font:15px/1 var(--stencil); letter-spacing:1px; }
 .cb0 { width:50px; height:46px; border:2px solid #221d2b; }
 .kcause b.cpos { color:#1d7a50; } .kcause b.cneg { color:#b0182c; } .kcause { display:block !important; }
@@ -259,7 +266,14 @@ body.touch .cb { width:56px; height:52px; } body.touch .cgrid { grid-template-co
 #tipBox { right:12px; }
 body.editing #bottomPanel { left:auto; background:none; border:0; box-shadow:none; pointer-events:none; } body.editing #minimapWrap { pointer-events:auto; background:#17141d; border:2px solid #2e2839; }
 @media (max-width:1100px) { .kcard.one { grid-template-columns:auto minmax(0, 1fr); } .kcard.one .kbars { grid-column:1 / -1; grid-template-columns:auto 1fr auto 1fr; } .kmeta { display:none; } #clock small.city { display:none; } }
-/* pantallas pequeñas: móvil en vertical y en horizontal */
+/* pantallas pequeñas: móvil en vertical y en horizontal (los botones, solo con icono: el texto no cabe) */
+@media (max-width:700px), (max-height:460px) {
+  body.cbtext #cmdCard { width:auto; } body.cbtext .cb .cl { display:none; } body.cbtext .cb { padding-top:0; justify-content:center; }
+  #facBar { border-left:0; padding:2px 6px; } #facBar .fbg, body:not(.cbtext) #facBar .fbg { grid-template-columns:repeat(5, 44px); grid-auto-rows:42px; } body.cbtext #facBar .cb { height:42px; }
+}
+@media (max-width:700px) and (orientation:portrait) { #minimapWrap { display:none !important; } }
+@media (max-width:700px) { body.cbtext .cgrid { grid-template-columns:repeat(5, 44px); grid-auto-rows:42px; gap:3px; } body.cbtext .cb { width:44px; height:42px; } #facBar .fbg, body:not(.cbtext) #facBar .fbg { grid-template-columns:repeat(2, 44px); } #cmdCard, body.cbtext #cmdCard { width:auto; padding-right:4px; } }
+@media (max-height:460px) { body.cbtext .cgrid { grid-template-columns:repeat(5, 40px); grid-auto-rows:36px; gap:2px; } body.cbtext .cb { width:40px; height:36px; } #facBar .fbg, body:not(.cbtext) #facBar .fbg { grid-template-columns:repeat(2, 40px); grid-auto-rows:36px; } body.cbtext #facBar .cb { height:36px; } }
 @media (max-width:700px) {
   #topbar { gap:4px; overflow:hidden; } #topbar .res { padding:2px 4px; } #topbar .res .opbar, #resP .prbar { width:30px; } #modeLabel, #resX { display:none; }
   #clock { font-size:18px; } #btnHelp { display:none; } #topbar .sub, #clock small { display:none; }
@@ -270,7 +284,7 @@ body.editing #bottomPanel { left:auto; background:none; border:0; box-shadow:non
   #mainObj { min-width:0; max-width:calc(100vw - 16px); font-size:11px; } #notes { right:6px; left:6px; align-items:stretch; } #notes > * { font-size:11px; }
   #bottomPanel { height:auto; flex-wrap:wrap; } #selPanel { display:none; } #minimapWrap { padding:2px 4px; } #minimap { max-width:110px; height:auto; } #attrib { display:none; }
   body.touch .cb, .cb { width:44px; height:42px; } body.touch .cgrid, .cgrid { grid-template-columns:repeat(5, 44px); grid-auto-rows:42px; gap:3px; }
-  #portraits { max-width:calc(100vw - 16px); bottom:166px !important; } #objPanel { left:6px; right:6px; width:auto; }
+  #portraits { max-width:calc(100vw - 16px); } #objPanel { left:6px; right:6px; width:auto; }
 }
 @media (max-height:460px) {
   #bottomPanel { height:132px; } #selPanel .kdesc, #selPanel .kmeta, #attrib { display:none; } #minimap { max-height:96px; width:auto; }
@@ -299,7 +313,7 @@ body.editing #bottomPanel { left:auto; background:none; border:0; box-shadow:non
   <div id="pauseFrame" hidden></div>
   <div id="pauseBanner" hidden>PAUSA · ESPACIO reanuda</div>
   <div id="notes"></div>
-  <div id="bottomPanel"><div id="cmdCard"></div><div id="selPanel"></div><div id="minimapWrap"><canvas id="minimap"></canvas><div id="attrib"></div></div></div>
+  <div id="bottomPanel"><div id="cmdCard"></div><div id="selPanel"></div><div id="facBar"></div><div id="minimapWrap"><canvas id="minimap"></canvas><div id="attrib"></div></div></div>
   <div id="cardTip" hidden></div>
   <div id="objPanel" hidden></div>
   <div id="tutBox" hidden></div>
@@ -3765,7 +3779,7 @@ const MISSIONS = {
 };
 Object.assign(MISSIONS, {
   e6: { fac: 'rev', chain: 'e', order: 6, title: 'Escuela 6 · La calle', crowd: true,
-    intro: 'Aquí la gente no se compra: llega por los accesos (▸) y el metro (M). Haz tres cosas en 8 minutos: convoca a la gente a un punto (página de la Asamblea, Convocar), consigue que la asamblea acepte una propuesta (selecciona manifestantes y pulsa Proponer marcha) y haz una sentada con al menos 250 personas en la calle.',
+    intro: 'Aquí la gente no se compra: llega por los accesos (▸) y el metro (M). Haz tres cosas en 8 minutos: convoca a la gente a un punto (botón Convocar de la barra de la Asamblea, o tecla K), consigue que la asamblea acepte una propuesta (selecciona manifestantes y pulsa Proponer marcha) y haz una sentada con al menos 250 personas en la calle.',
     setup(g) { allOpen(g); g.fac.rev.res = { a: 120, m: 20 }; g.fac.pol.res = { a: 0, m: 0 }; g.fac.pol.aiOff = true; g.fac.pol.relevoT = 1e9; g.noElim = true; ownNear(g, 'rev', 2);
       spreadSpawn(g, 'rev', ['manif', 'manif', 'anim']); spawnGroupAt(g, 'pol', 'agentes', null);
       const done = gg => { const F = gg.fac.rev.stats; return [(F.conv || 0) > 0, (F.asmOk || 0) > 0, (F.sitBig || 0) > 0]; };
@@ -3788,7 +3802,7 @@ const PJ_STEPS = [
   { text: 'La manifestación sale unida. Haz <b>clic</b> sobre la gente para seleccionarla.', eu: 'Manifestazioa batera irteten da. Egin <b>klik</b> jendearen gainean hautatzeko.', check: g => g.sel.some(q => q.fac === 'rev') },
   { text: 'Divídela en dos con el botón <b>Dividir</b> de la tarjeta de abajo (o la tecla J): dos grupos llegan a más calles.', eu: 'Zatitu bitan beheko txarteleko <b>Dividir</b> botoiarekin (edo J teklarekin): bi taldek kale gehiagotara iristen dira.', check: g => groupsOf(g, 'rev').filter(q => q.type === 'manif').length >= 2 },
   { text: 'Arriba ves la <b>presión política</b> (rosa) y la <b>normalidad</b> (azul). Ganas si la presión llega a 100, y los sectores la empujan. Lleva un grupo con <b>clic derecho</b> al banderín de un sector neutral y quédate hasta que sea tuyo.', eu: 'Goian <b>presio politikoa</b> (arrosa) eta <b>normaltasuna</b> (urdina) ikusten dituzu. Presioa 100era iristen bada irabazten duzu, eta sektoreek bultzatzen dute. Eraman talde bat <b>eskuineko klikarekin</b> sektore neutral baten banderara eta geratu zurea izan arte.', check: g => sectorsOwned(g, 'rev') >= 2 },
-  { text: 'Aquí la gente no se compra: llega sola por los accesos (▸) y el metro (M). Llámala: haz clic en la calle para quitar la selección, pulsa <b>Convocar</b> en la tarjeta y elige un punto.', eu: 'Hemen jendea ez da erosten: berez iristen da sarbideetatik (▸) eta metrotik (M). Deitu: egin klik kalean hautapena kentzeko, sakatu txarteleko <b>Convocar</b> eta aukeratu puntu bat.', check: g => (g.fac.rev.stats.conv || 0) > 0 },
+  { text: 'Aquí la gente no se compra: llega sola por los accesos (▸) y el metro (M). Llámala: pulsa <b>Convocar</b> (a la derecha, en la barra de la Asamblea, o la tecla K) y elige un punto.', eu: 'Hemen jendea ez da erosten: berez iristen da sarbideetatik (▸) eta metrotik (M). Deitu: sakatu <b>Convocar</b> (eskuinean, Batzarraren barran, edo K tekla) eta aukeratu puntu bat.', check: g => (g.fac.rev.stats.conv || 0) > 0 },
   { text: 'A la gente no se le ordena: se le propone. Selecciona manifestantes, pulsa <b>Proponer marcha</b> y haz clic en el destino. Cada grupo vota sí, mitad o no; con la portavoz (★) dentro aceptan más.', eu: 'Jendeari ez zaio agintzen: proposatu egiten zaio. Hautatu manifestariak, sakatu <b>Proponer marcha</b> eta egin klik helmugan. Talde bakoitzak bozkatzen du; bozeramailea (★) barruan dela gehiago onartzen dute.', check: g => (g.fac.rev.stats.asmOk || 0) > 0 },
   { text: '¡Llega la policía! Selecciona manifestantes y pulsa <b>Sentada</b>: si cargan contra gente sentada, la ciudad se pone de tu parte.', eu: 'Polizia dator! Hautatu manifestariak eta sakatu <b>Sentada</b>: jende eserien aurka kargatzen badute, hiria zure alde jartzen da.',
     enter: g => { g.fac.pol.aiOff = false; g.fac.pol.res.a = 0; spawnGroupAt(g, 'pol', 'agentes', null); }, check: g => groupsOf(g, 'rev').some(q => q.sit) },
@@ -4581,6 +4595,13 @@ const FONT3 = (() => {
 })();
 // iconos de trazo de la interfaz (24×24)
 const ICONS = {
+  megafono: '<path d="M3 10v4h3l8 5V5l-8 5z"/><path d="M17 9a4 4 0 0 1 0 6M19.5 6.5a7.5 7.5 0 0 1 0 11"/>',
+  megapol: '<path d="M3 10v4h3l8 5V5l-8 5z"/><path d="M19 7v6M19 16.5v.5"/>',
+  vote: '<path d="M8 21v-5l-3-3V8.5a1.5 1.5 0 0 1 3 0V12V5.5a1.5 1.5 0 0 1 3 0V12V4.5a1.5 1.5 0 0 1 3 0V12V6.5a1.5 1.5 0 0 1 3 0V16l-2 5z"/>',
+  arms: '<circle cx="6" cy="5" r="2"/><circle cx="12" cy="5" r="2"/><circle cx="18" cy="5" r="2"/><path d="M6 8v7M12 8v7M18 8v7M3 11h18M4 21l2-6 2 6M10 21l2-6 2 6M16 21l2-6 2 6"/>',
+  van: '<path d="M2 16V7h12v9M14 10h4l3 3v3h-7"/><circle cx="6" cy="17" r="2"/><circle cx="17" cy="17" r="2"/><path d="M5 10h3M6.5 8.5v3"/>',
+  rally: '<path d="M5 21V4h11l-2 3 2 3H5"/><path d="M13 17h8M18 14l3 3-3 3"/>',
+  sit: '<circle cx="8" cy="5" r="2"/><path d="M8 8v6h7l2 6M8 10l5 1M5 21h4"/>',
   loc: '<path d="M4 20V9l8-5 8 5v11z"/><path d="M10 20v-6h4v6"/>', loc_gazte: '<path d="M4 20V10l8-6 8 6v10z"/><path d="M9 20v-5h6v5M12 4v-2M10 2h4"/>', loc_sindi: '<path d="M5 21V5h10l-2 3 2 3H7"/><path d="M5 21h4"/>',
   loc_vecin: '<circle cx="8" cy="8" r="2.5"/><circle cx="16" cy="8" r="2.5"/><path d="M3 20c0-4 2-6 5-6s5 2 5 6M11 20c0-4 2-6 5-6s5 2 5 6"/>', loc_radio: '<path d="M12 21V11"/><circle cx="12" cy="9" r="2"/><path d="M7 5a7 7 0 0 0 0 8M17 5a7 7 0 0 1 0 8M4 3a11 11 0 0 0 0 12M20 3a11 11 0 0 1 0 12"/>',
   loc_smash: '<path d="M4 20l9-9M13 11l-3-3 5-5 6 6-5 5z"/>',
@@ -5199,8 +5220,8 @@ const R = {
 // =====================================================================
 // AJUSTES Y CONTROLES
 // =====================================================================
-const DEFAULT_KEYS = { up: 'KeyW', down: 'KeyS', left: 'KeyA', right: 'KeyD', pause: 'Space', ability: 'KeyQ', ability2: 'KeyE', form: 'KeyV', stance: 'KeyP', hold: 'KeyH', stop: 'KeyX', regroup: 'KeyG', fight: 'KeyC', build: 'KeyB', speed: 'KeyT', rotate: 'KeyR', objectives: 'KeyO', focus: 'KeyF', drone: 'KeyN', mute: 'KeyM', split: 'KeyJ', merge: 'KeyU', cycle: 'Tab', rally: 'KeyY', dilute: 'KeyZ', detain: 'KeyL', recruit: 'KeyI', idle: 'Period', alert: 'Home' };
-const KEY_LABELS = { up: 'Cámara arriba', down: 'Cámara abajo', left: 'Cámara izquierda', right: 'Cámara derecha', pause: 'Pausa táctica', ability: 'Habilidad', ability2: 'Segunda habilidad (molotov)', form: 'Formación siguiente', stance: 'Postura siguiente', hold: 'Mantener posición', stop: 'Detenerse', regroup: 'Reagruparse', fight: 'Combatir (avance)', build: 'Construir', speed: 'Velocidad ×1/×2', rotate: 'Cambiar el frente de la barricada', objectives: 'Objetivos', focus: 'Centrar en selección', drone: 'Dron de vigilancia (policía)', mute: 'Silenciar / activar el sonido', split: 'Dividir el grupo', merge: 'Fusionar grupos del mismo tipo', cycle: 'Saltar al siguiente grupo', rally: 'Marcar el punto de reunión', dilute: 'Diluirse entre el vecindario (revuelta)', detain: 'Modo detenciones (policía)', recruit: 'Incorporar grupos (después, 1-9)', idle: 'Siguiente grupo ocioso', alert: 'Ir al último aviso' };
+const DEFAULT_KEYS = { up: 'KeyW', down: 'KeyS', left: 'KeyA', right: 'KeyD', pause: 'Space', ability: 'KeyQ', ability2: 'KeyE', form: 'KeyV', stance: 'KeyP', hold: 'KeyH', stop: 'KeyX', regroup: 'KeyG', fight: 'KeyC', build: 'KeyB', speed: 'KeyT', rotate: 'KeyR', objectives: 'KeyO', focus: 'KeyF', drone: 'KeyN', mute: 'KeyM', split: 'KeyJ', merge: 'KeyU', cycle: 'Tab', rally: 'KeyY', dilute: 'KeyZ', detain: 'KeyL', recruit: 'KeyI', idle: 'Period', alert: 'Home', bando: 'KeyK' };
+const KEY_LABELS = { up: 'Cámara arriba', down: 'Cámara abajo', left: 'Cámara izquierda', right: 'Cámara derecha', pause: 'Pausa táctica', ability: 'Habilidad', ability2: 'Segunda habilidad (molotov)', form: 'Formación siguiente', stance: 'Postura siguiente', hold: 'Mantener posición', stop: 'Detenerse', regroup: 'Reagruparse', fight: 'Combatir (avance)', build: 'Construir', speed: 'Velocidad ×1/×2', rotate: 'Cambiar el frente de la barricada', objectives: 'Objetivos', focus: 'Centrar en selección', drone: 'Dron de vigilancia (policía)', mute: 'Silenciar / activar el sonido', split: 'Dividir el grupo', merge: 'Fusionar grupos del mismo tipo', cycle: 'Saltar al siguiente grupo', rally: 'Marcar el punto de reunión', dilute: 'Diluirse entre el vecindario (revuelta)', detain: 'Modo detenciones (policía)', recruit: 'Incorporar grupos (después, 1-9)', idle: 'Siguiente grupo ocioso', alert: 'Ir al último aviso', bando: 'Acción del bando: convocar (revuelta) o refuerzos (policía)' };
 // color de la moral (alto · medio · bajo); 0 = sobre fondo oscuro, 1 = sobre papel. En modo daltonismo, paleta Okabe-Ito (azul · amarillo · naranja)
 function mCol(v, light) { const P = Settings.v.cb ? (light ? ['#0072b2', '#b8860b', '#d55e00'] : ['#56b4e9', '#f0e442', '#e69f00']) : (light ? ['#2fae73', '#e0a800', '#b0182c'] : ['#7dffb0', '#ffd34d', '#ff5050']); return v > 50 ? P[0] : v > 20 ? P[1] : P[2]; }
 // =====================================================================
@@ -5235,11 +5256,11 @@ const Touch = {
     UI.onDown(Touch.ev(s.last, 0)); UI.onUp(Touch.ev(s.last, 0)); },
 };
 const Settings = {
-  v: { cb: false, uiScale: 1, volSfx: 1, volAmb: 1, volUi: 1, touch: 'auto', lowFx: false, autoPause: false, tips: true, areas: true, vol: 0.6, mute: false, lang: 'es', calmCam: false, director: true, moments: true, music: true, fog: true, sectors: true, labels: false, fps: false, zoom: 3, camSpeed: 1, edge: false, keys: Object.assign({}, DEFAULT_KEYS) },
+  v: { cb: false, uiScale: 1, volSfx: 1, volAmb: 1, volUi: 1, touch: 'auto', lowFx: false, autoPause: false, tips: true, areas: true, vol: 0.6, mute: false, lang: 'es', calmCam: false, director: true, moments: true, music: true, btnText: true, fog: true, sectors: true, labels: false, fps: false, zoom: 3, camSpeed: 1, edge: false, keys: Object.assign({}, DEFAULT_KEYS) },
   load() { const s = Store.get('settings', null); if (s) { Object.assign(Settings.v, s); Settings.v.keys = Object.assign({}, DEFAULT_KEYS, s.keys || {}); } },
   // escala de la interfaz, controles táctiles y clase de daltonismo
   apply() { const z = Settings.v.uiScale || 1; for (const id of ['hud', 'menu', 'modal', 'hsCover']) { const e = $(id); if (e) e.style.zoom = z === 1 ? '' : z; }
-    $('tooltip').style.fontSize = Math.round(12 * z) + 'px'; document.body.classList.toggle('cb', !!Settings.v.cb); Touch.setup(); },
+    $('tooltip').style.fontSize = Math.round(12 * z) + 'px'; document.body.classList.toggle('cb', !!Settings.v.cb); document.body.classList.toggle('cbtext', Settings.v.btnText !== false); Touch.setup(); },
   save() { Store.set('settings', Settings.v); },
   keyName(code) { return code.replace(/^Key/, '').replace(/^Digit/, '').replace('Space', 'Espacio').replace('Arrow', '↑ ').replace('Escape', 'Esc').replace('Period', '.').replace('Home', 'Inicio'); }
 };
@@ -5285,6 +5306,7 @@ const UI = {
     cc.addEventListener('contextmenu', e => { e.preventDefault(); const b = e.target.closest('[data-act="ability"]'); if (b && G) { UI.toggleAuto(); UI.refresh(); } });
     cc.addEventListener('mouseover', e => { UI.tipEl = e.target.closest('button'); UI.cardTip(); });
     cc.addEventListener('mouseleave', () => { UI.tipEl = null; UI.cardTip(); });
+    const fb = $('facBar'); fb.addEventListener('click', e => { const b = e.target.closest('button'); if (b && G && !G.over) UI.cardClick(b, e); }); fb.addEventListener('mouseover', e => { UI.tipEl = e.target.closest('button'); UI.cardTip(); }); fb.addEventListener('mouseleave', () => { UI.tipEl = null; UI.cardTip(); });
     $('selPanel').addEventListener('click', e => { const d = e.target.closest('.mc[data-gid]'); if (!d || !G) return; const gr = G.groups.find(x => x.id === +d.dataset.gid); if (!gr) return; G.sel = e.shiftKey ? G.sel.filter(x => x !== gr) : [gr]; UI.refresh(); });
     pb.addEventListener('mousedown', e => { if (!G) return; if (e.target.closest('[data-idle]')) { e.preventDefault(); UI.nextIdle(); return; } const u = e.target.closest('[data-unhide]'); if (u) { e.preventDefault(); UI.unhide(+u.dataset.unhide); return; }
       const uq = e.target.closest('[data-unq]'); if (uq) { e.preventDefault(); if (!UI.locked() && Sim.unrecruit(G, G.cfg.faction, +uq.dataset.unq)) { Sfx.play('tick'); Sim.note(G, 'Incorporación cancelada', 'info', G.cfg.faction); } UI.refresh(); return; }
@@ -5529,8 +5551,9 @@ const UI = {
       case 'objectives': UI.toggleObjectives(); break;
       case 'ability': UI.abilityAction(); break;
       case 'ability2': UI.ability2Action(); break;
-      case 'form': UI.cycleForm(); break;
-      case 'stance': UI.cycleStance(); break;
+      case 'form': if (UI.propMode()) UI.doAction('pmarcha'); else UI.cycleForm(); break;
+      case 'stance': if (UI.propMode()) UI.doAction('presistir'); else UI.cycleStance(); break;
+      case 'bando': { const b = $('facBar').querySelector('[data-conv],[data-reinf]'); if (b) UI.cardClick(b, e); } break;
       case 'hold': UI.doAction('hold', e.shiftKey); break;
       case 'stop': UI.doAction('stop'); break;
       case 'regroup': UI.doAction('regroup'); break;
@@ -5614,7 +5637,7 @@ const UI = {
     UI.cursor(overCv);
     UI.tooltip();
     UI.notes();
-    UI.tipBox(); Dil.box();
+    UI.tipBox(); Dil.box(); UI.stack();
     $('pauseBanner').hidden = (!G.paused && !(G.hs && G.hs.stage === 'run')) || !!G.over || !!(G.hs && G.hs.stage === 'cover'); $('pauseFrame').hidden = !G.paused || !!G.over || !!G.editor;
     if (G.hs && G.hs.stage === 'cover' && $('hsCover').hidden && $('modal').hidden && !G.over) HotSeat.cover(G);
     const pbt = G.hs ? (G.hs.stage === 'run' ? '▶ SIMULANDO · quedan ' + Math.ceil(G.hs.runT) + ' s · mira lo que pasa' : '✎ TURNO DE ' + FACTIONS[G.cfg.faction].name.toUpperCase() + ' — da tus órdenes y pulsa ESPACIO para terminar el turno') : G.autoPauseWhy ? 'PAUSA: ' + G.autoPauseWhy + ' · ESPACIO reanuda' : 'PAUSA · ESPACIO reanuda'; if ($('pauseBanner').textContent !== pbt) $('pauseBanner').textContent = pbt;
@@ -5663,7 +5686,7 @@ const UI = {
   tipBox() {
     const el = $('tipBox'); const q = G.tipQ || [];
     if (!q.length || !Settings.v.tips || G.over) { el.hidden = true; return; }
-    el.hidden = false; el.style.top = 'auto'; el.style.bottom = ($('bottomPanel').offsetHeight + 12) + 'px';
+    el.hidden = false; el.style.top = 'auto'; el.style.setProperty('bottom', ($('bottomPanel').offsetHeight + (innerWidth <= 700 ? 160 : 12)) + 'px', 'important');
     const eu = Settings.v.lang === 'eu' && TIPS_EU[q[0]]; const h = `<div class="ph">Consejo${q.length > 1 ? ' (' + q.length + ')' : ''}</div><div${eu ? ' data-noi18n' : ''}>${eu || TIPS[q[0]]}</div><div class="acts"><button data-tip="ok">Entendido</button><button data-tip="off">No mostrar más consejos</button></div>`;
     if (el._h !== h) { el.innerHTML = h; el._h = h; }
   },
@@ -5693,10 +5716,32 @@ const UI = {
   },
   // ------------------------------------------------------------------ barra inferior: tarjeta de órdenes · selección · minimapa
   // botón de la tarjeta. o: { a: atributos data, ic: icono, n: nombre, d: descripción, k: tecla, c: coste (ficha), b: cifra en la esquina, w: por qué no se puede, cls, x: extra }
+  // acciones del bando: siempre a mano en la barra lateral, tenga lo que tenga seleccionado
+  facSlots(P, F, C, kn) { const slot = new Array(15).fill('');
+      if (P === 'pol' && Arrive.on(G)) { const w = Reinf.can(G); slot[8] = C({ a: 'data-reinf="1"', ic: ico('van'), k: kn('bando'), n: 'Refuerzos de otra comisaría', d: 'Llegan tres unidades de agentes en unos ' + REINF.eta + ' s y no ocupan mando durante ' + Math.round(REINF.dur / 60) + ' minutos. La revuelta se entera.', c: REINF.cost + ' presupuesto · cada ' + REINF.cd + ' s', b: REINF.cost, w }); }
+      if (P === 'pol') { const c = Drone.can(G, P); slot[9] = C({ a: 'data-drone="1"', ic: ico('drone'), n: 'Dron de vigilancia', d: 'Revela una zona amplia durante ' + DRONE.dur + ' s, también de noche. Disponible desde alerta ' + DRONE.alert + '.', k: kn('drone'), b: DRONE.cost, w: c.ok ? null : c.why }); }
+      if (P === 'rev' && Arrive.on(G)) { const w = Arrive.can(G); slot[11] = C({ a: 'data-conv="1"', ic: ico('megafono'), k: kn('bando'), n: 'Convocar', d: 'Llama a la gente a un punto del mapa por redes y megafonía: durante ' + ARR.convT + ' s llega el ' + Math.round((ARR.convK - 1) * 100) + ' % más de gente y va hacia allí. Si no hay ningún grupo, se forma uno espontáneo.', c: ARR.convCost + ' apoyo · cada ' + ARR.convCd + ' s', b: ARR.convCost, w, cls: G.arr && G.arr.convT > G.t ? 'on' : '' }); }
+      slot[10] = C({ a: 'data-rally="1"', ic: ico('rally'), n: 'Punto de reunión', d: 'Los grupos nuevos van allí solos. Clic derecho en el mapa lo quita.', k: kn('rally'), cls: F.rally ? 'on' : '' });
+      if (P === 'pol' && G.esc) { const E = G.esc, nx = ESC[E.lvl + 1], legal = Protocol.legal(G), w = E.warn != null && !legal ? Math.ceil((E.wt || PROTO.warnT) - (G.t - E.warn)) : 0;
+        slot[11] = C({ a: 'data-proto="warn"', ic: ico('megapol'), n: 'Aviso de disolución', d: 'La gente tiene ' + PROTO.warnT + ' s para irse (parte se marcha); después podrás escalar sin coste de opinión', c: 'Protocolo: ' + ESC[E.lvl].name, cls: E.warn != null ? 'on' : '', b: w ? w + 's' : E.warn != null ? '✓' : null });
+        if (nx) slot[12] = C({ a: 'data-proto="up"', ic: ico('siren'), n: 'Escalar a ' + nx.name, d: nx.desc, c: legal ? (G.t - E.lastT < PROTO.stepT ? 'Escalada precipitada: cuesta ' + PROTO.rushOp + ' de opinión' : 'Sin coste: el aviso está cumplido') : 'Sin aviso cumplido: cuesta ' + PROTO.noWarnOp + ' de opinión', cls: legal ? '' : 'hot', b: '▲' });
+        if (E.lvl > 0) slot[13] = C({ a: 'data-proto="down"', ic: ico('peace'), n: 'Rebajar a ' + ESC[E.lvl - 1].name, b: '▼' }); }
+    return slot.filter(Boolean); },
+  facBar() { const el = $('facBar'); if (!el || !G) return; const P = G.cfg.faction, F = G.fac[P], K = Settings.v.keys, kn = k => Settings.keyName(K[k]), C = UI.cbtn;
+    const acts = UI.facSlots(P, F, C, kn); acts.push(C({ a: 'data-pop="rec"', ic: ico('plus'), n: P === 'rev' ? 'Incorporar grupos' : 'Incorporar unidades', s: 'Incorporar', d: 'Abre la página para incorporar grupos nuevos (después, un número del 1 al 9).', k: kn('recruit'), cls: UI.pop === 'rec' ? 'on' : '' }));
+    patchHTML(el, `<div class="cph">${P === 'rev' ? 'Asamblea' : 'Jefatura'}</div><div class="fbg">${acts.join('')}</div>`); },
   cbtn(o) { const at = (k, v) => v ? ` data-${k}="${escapeHtml(String(v))}"` : '';
-    return `<button class="cb${o.cls ? ' ' + o.cls : ''}${o.w ? ' dis' : ''}" ${o.a}${at('tn', o.n)}${at('td', o.d)}${at('tk', o.k)}${at('tc', o.c)}${at('tw', o.w)} aria-label="${escapeHtml(o.n)}">${o.ic}${o.k ? `<span class="ck">${escapeHtml(o.k)}</span>` : ''}${o.b != null ? `<span class="cc">${o.b}</span>` : ''}${o.x || ''}</button>`; },
+    return `<button class="cb${o.cls ? ' ' + o.cls : ''}${o.w ? ' dis' : ''}" ${o.a}${at('tn', o.n)}${at('td', o.d)}${at('tk', o.k)}${at('tc', o.c)}${at('tw', o.w)} aria-label="${escapeHtml(o.n)}">${o.ic}<span class="cl">${escapeHtml(UI.short(o))}</span>${o.k ? `<span class="ck">${escapeHtml(o.k)}</span>` : ''}${o.b != null ? `<span class="cc">${o.b}</span>` : ''}${o.x || ''}</button>`; },
+  // etiqueta corta de cada botón (la descripción larga sigue en el recuadro de ayuda)
+  short(o) { if (o.s) return o.s; const n = String(o.n || ''); const M = [['Incorporar con el teclado', '1-9'], ['Proponer resistir', 'Resistir'], ['Proponer marcha', 'Proponer'], ['Punto de reunión', 'Reunión'], ['Aviso de disolución', 'Aviso'], ['Refuerzos de otra comisaría', 'Refuerzos'], ['Dron de vigilancia', 'Dron'], ['Combatir', 'Atacar'], ['Guardar como Mío', 'Guardar'], ['Escalar a', 'Escalar'], ['Rebajar a', 'Rebajar'], ['Incorporar ', null], ['Postura ', null], ['Formación ', null], ['Detenciones', 'Arrestos'], ['Reagrupar', 'Reagrupar']];
+    for (const [k, v] of M) if (n.startsWith(k)) { const r = v || n.slice(k.length); return r.charAt(0).toUpperCase() + r.slice(1).split(' ')[0]; }
+    const w = n.split(/[ :·(]/)[0]; return w.length > 11 ? w.slice(0, 10) + '.' : w; },
+  // en vertical, el panel de abajo crece: retratos, botones táctiles y consejos se colocan encima de él
+  stack() { const narrow = innerWidth <= 700, h = $('bottomPanel').offsetHeight; if (narrow === UI._narrow && h === UI._bh) return; UI._narrow = narrow; UI._bh = h;
+    for (const [id, off] of [['portraits', 6], ['touchBar', 70]]) { const el = $(id); if (narrow) el.style.setProperty('bottom', (h + off) + 'px', 'important'); else el.style.removeProperty('bottom'); } },
+  propMode() { const own = UI.ownSel(); return G.cfg.faction === 'rev' && Asamblea.on(G) && own.length > 0 && own.every(q => q.type === 'manif'); },
   cardClick(b, e) {
-    const d = b.dataset, P = G.cfg.faction; Sfx.play('tick');
+    const d = b.dataset, P = G.cfg.faction; Sfx.play('tick'); if (d.why) { UI.flash(I18n.t(d.why)); return; }
     if (d.back) { UI.pop = null; UI.buildMenuOpen = false; }
     else if (d.loc && P === 'pol') { const L = UI.selLoc; if (!L || UI.locked()) return;
       if (d.loc === 'writ') { const why = Locs.writ(G, L); if (why) UI.flash('No se puede pedir: ' + why); }
@@ -5824,7 +5869,7 @@ const UI = {
     } else if (!own.length || UI.pop === 'rec') {
       // página del bando: incorporar, punto de reunión, protocolo y dron. Los números solo funcionan tras pulsar la tecla de incorporar
       const armed = UI.pop === 'rec'; page = (P === 'rev' ? 'Asamblea' : 'Jefatura') + (armed ? ' · elige con 1-9' : '');
-      FACTION_TYPES[P].forEach((t, i) => { const T = UNIT_TYPES[t]; let why = null;
+      FACTION_TYPES[P].filter(t => !(t === 'manif' && Arrive.on(G))).forEach((t, i) => { const T = UNIT_TYPES[t]; let why = null;
         if (T.unlockAlert && F.alert < T.unlockAlert) why = 'Requiere alerta ' + T.unlockAlert;
         else if (G.cfg.mission && MISSIONS[G.cfg.mission].lockTypes && MISSIONS[G.cfg.mission].lockTypes.includes(t)) why = 'No disponible';
         else if (t === 'manif' && Arrive.on(G)) why = 'La gente llega sola: usa Convocar';
@@ -5832,14 +5877,6 @@ const UI = {
         else if (Sim.coordUsed(G, P) + T.coord > F.cap) why = FACTIONS[P].res.c + ' completa';
         const nq = F.queue.filter(q => q.type === t).length;
         slot[i] = C({ a: `data-rec="${t}"` + (armed ? ` data-n="${i + 1}"` : ''), ic: `<span class="ico ico-${t}"></span>`, n: 'Incorporar ' + T.name, d: T.desc, c: T.members + ' personas · ' + T.cost.a + ' ' + FACTIONS[P].res.a.toLowerCase() + ' · Shift+clic: ×5', k: armed ? String(i + 1) : '', b: T.cost.a, w: why, x: nq ? `<span class="cq">${nq}</span>` : '' }); });
-      if (P === 'pol' && Arrive.on(G)) { const w = Reinf.can(G); slot[8] = C({ a: 'data-reinf="1"', ic: ico('siren'), n: 'Refuerzos de otra comisaría', d: 'Llegan tres unidades de agentes en unos ' + REINF.eta + ' s y no ocupan mando durante ' + Math.round(REINF.dur / 60) + ' minutos. La revuelta se entera.', c: REINF.cost + ' presupuesto · cada ' + REINF.cd + ' s', b: REINF.cost, w }); }
-      if (P === 'pol') { const c = Drone.can(G, P); slot[9] = C({ a: 'data-drone="1"', ic: ico('drone'), n: 'Dron de vigilancia', d: 'Revela una zona amplia durante ' + DRONE.dur + ' s, también de noche. Disponible desde alerta ' + DRONE.alert + '.', k: kn('drone'), b: DRONE.cost, w: c.ok ? null : c.why }); }
-      if (P === 'rev' && Arrive.on(G)) { const w = Arrive.can(G); slot[11] = C({ a: 'data-conv="1"', ic: ico('opinion'), n: 'Convocar', d: 'Llama a la gente a un punto del mapa por redes y megafonía: durante ' + ARR.convT + ' s llega el ' + Math.round((ARR.convK - 1) * 100) + ' % más de gente y va hacia allí. Si no hay ningún grupo, se forma uno espontáneo.', c: ARR.convCost + ' apoyo · cada ' + ARR.convCd + ' s', b: ARR.convCost, w, cls: G.arr && G.arr.convT > G.t ? 'on' : '' }); }
-      slot[10] = C({ a: 'data-rally="1"', ic: ico('flag'), n: 'Punto de reunión', d: 'Los grupos nuevos van allí solos. Clic derecho en el mapa lo quita.', k: kn('rally'), cls: F.rally ? 'on' : '' });
-      if (P === 'pol' && G.esc) { const E = G.esc, nx = ESC[E.lvl + 1], legal = Protocol.legal(G), w = E.warn != null && !legal ? Math.ceil((E.wt || PROTO.warnT) - (G.t - E.warn)) : 0;
-        slot[11] = C({ a: 'data-proto="warn"', ic: ico('opinion'), n: 'Aviso de disolución', d: 'La gente tiene ' + PROTO.warnT + ' s para irse (parte se marcha); después podrás escalar sin coste de opinión', c: 'Protocolo: ' + ESC[E.lvl].name, cls: E.warn != null ? 'on' : '', b: w ? w + 's' : E.warn != null ? '✓' : null });
-        if (nx) slot[12] = C({ a: 'data-proto="up"', ic: ico('siren'), n: 'Escalar a ' + nx.name, d: nx.desc, c: legal ? (G.t - E.lastT < PROTO.stepT ? 'Escalada precipitada: cuesta ' + PROTO.rushOp + ' de opinión' : 'Sin coste: el aviso está cumplido') : 'Sin aviso cumplido: cuesta ' + PROTO.noWarnOp + ' de opinión', cls: legal ? '' : 'hot', b: '▲' });
-        if (E.lvl > 0) slot[13] = C({ a: 'data-proto="down"', ic: ico('peace'), n: 'Rebajar a ' + ESC[E.lvl - 1].name, b: '▼' }); }
       slot[14] = armed ? back : C({ a: 'data-pop="rec"', ic: '<b class="cnum">1-9</b>', n: 'Incorporar con el teclado', d: 'Pulsa esta tecla y después el número del grupo.', k: kn('recruit') });
     } else {
       const one = own.length === 1 ? own[0] : null, T1 = one ? UNIT_TYPES[one.type] : null, om = UI.mode && UI.mode.k === 'order' ? UI.mode.t : null;
@@ -5852,24 +5889,27 @@ const UI = {
       slot[5] = C({ a: 'data-pop="form"', ic: FORM_ORDER.find(allF) ? formGlyph(FORM_ORDER.find(allF)) : ico('form'), n: 'Formación', d: 'Cómo se coloca el grupo. La tecla pasa a la siguiente; el botón abre todas.', c: FORM_ORDER.find(allF) ? 'Ahora: ' + FORMS[FORM_ORDER.find(allF)].name.toLowerCase() : '', k: kn('form') });
       slot[6] = C({ a: 'data-pop="stance"', ic: ico(allS('agresiva') ? 'fight' : allS('pasiva') ? 'peace' : 'stance'), n: 'Postura', d: 'Actitud, actuar solo (defender, presionar, escoltar) y automatismos. La tecla pasa a la siguiente actitud; el botón abre todo.', c: STANCE_ORDER.find(allS) ? 'Ahora: ' + STANCES[STANCE_ORDER.find(allS)].name.toLowerCase() : '', k: kn('stance'), cls: own.some(q => q.plan) ? 'gold' : '' });
       if (P === 'rev' && Asamblea.on(G) && own.every(q => q.type === 'manif')) { const cd = Math.max(0, ...own.map(q => Math.ceil((q.asmCD || 0) - G.t))), pc = Math.round(own.reduce((a, q) => a + Asamblea.chance(G, q, 'marcha'), 0) / own.length * 100);
-        slot[5] = C({ a: 'data-act="pmarcha"', ic: ico('opinion'), n: 'Proponer marcha', d: 'Propones a la asamblea ir a un punto (haz clic en el destino). Cada grupo decide: sí, la mitad o no. Si acepta, sale con ánimo y obedece rápido durante un minuto. Ayudan la moral, la cohesión y tener a la portavoz (★) en el grupo.', c: 'Probabilidad de sí: ' + pc + ' %', cls: om === 'pmarcha' ? 'on' : '', x: cd ? `<span class="kcd">${cd} s</span>` : '' });
-        slot[6] = C({ a: 'data-act="presistir"', ic: ico('stance'), n: 'Proponer resistir', d: 'Propones quedarse aquí y aguantar en postura defensiva. Con la policía cerca cuesta más convencer.', c: 'Probabilidad de sí: ' + Math.round(own.reduce((a, q) => a + Asamblea.chance(G, q, 'resistir'), 0) / own.length * 100) + ' %', x: cd ? `<span class="kcd">${cd} s</span>` : '' }); }
+        slot[5] = C({ a: 'data-act="pmarcha"', ic: ico('vote'), k: kn('form'), n: 'Proponer marcha', d: 'Propones a la asamblea ir a un punto (haz clic en el destino). Cada grupo decide: sí, la mitad o no. Si acepta, sale con ánimo y obedece rápido durante un minuto. Ayudan la moral, la cohesión y tener a la portavoz (★) en el grupo.', c: 'Probabilidad de sí: ' + pc + ' %', cls: om === 'pmarcha' ? 'on' : '', x: cd ? `<span class="kcd">${cd} s</span>` : '' });
+        slot[6] = C({ a: 'data-act="presistir"', ic: ico('arms'), k: kn('stance'), n: 'Proponer resistir', d: 'Propones quedarse aquí y aguantar en postura defensiva. Con la policía cerca cuesta más convencer.', c: 'Probabilidad de sí: ' + Math.round(own.reduce((a, q) => a + Asamblea.chance(G, q, 'resistir'), 0) / own.length * 100) + ' %', x: cd ? `<span class="kcd">${cd} s</span>` : '' }); }
       if (one && one.alive >= 4) slot[7] = C({ a: 'data-act="split"', ic: ico('split'), n: 'Dividir', d: 'Parte el grupo en dos mitades. El grupo nuevo ocupa una coordinación más.', k: kn('split') });
       else if (own.length > 1 && own.every(q => q.type === own[0].type)) slot[7] = C({ a: 'data-act="merge"', ic: ico('merge'), n: 'Fusionar', d: 'Une los grupos del mismo tipo en uno.', k: kn('merge') });
+      else slot[7] = C({ a: 'data-why="Dividir: selecciona un solo grupo de 4 o más. Fusionar: selecciona varios del mismo tipo"', ic: ico('split'), n: 'Dividir', d: 'Selecciona un solo grupo de 4 o más para dividirlo, o varios del mismo tipo para fusionarlos.', w: 'Uno para dividir, varios para fusionar' });
       if (P === 'rev') slot[8] = C({ a: 'data-act="dilute"', ic: ico('dilute'), n: 'Diluirse', d: 'El grupo desaparece entre el vecindario y puede reaparecer en un punto de reunión o en un sector propio; tarda ' + DILUTE.minT + ' s más el tiempo de cruzar la distancia. No en combate.', k: kn('dilute') });
       const dt2 = own.filter(q => DETAIN_TYPES.includes(q.type)); if (P === 'pol' && dt2.length) { const on = dt2.every(q => q.detain); slot[8] = C({ a: 'data-act="detain"', ic: ico('detain'), n: 'Detenciones', d: 'Quien cae ante este grupo queda detenido y no vuelve; cada detención lo inmoviliza ' + DETAIN.lock + ' s y sube la opinión a favor de la revuelta.', c: on ? 'Activadas' : 'Desactivadas', k: kn('detain'), cls: on ? 'on' : '' }); }
       if (P === 'rev' && own.every(q => q.type === 'manif' || q.type === 'anim')) { const on = own.every(q => q.sit); slot[9] = C({ a: 'data-act="sit"', ic: ico('peace'), n: on ? 'Levantarse' : 'Sentada', d: 'La gente se sienta en el sitio: no golpea, la empujan mucho menos, cuenta un 40 % más para el sector y la moral sube. Cargar contra una sentada pesa mucho en la opinión pública. Cualquier orden de moverse la levanta.', k: kn('drone'), cls: on ? 'on' : '' }); }
-      else if (own.length > 1) slot[9] = C({ a: 'data-pop="dep"', ic: ico('deploy'), n: 'Despliegue', d: 'Coloca a los grupos seleccionados en cordón, tenaza, retaguardia o en una disposición tuya.' });
+      else if (P === 'rev') slot[9] = C({ a: 'data-why="Solo con manifestantes o animación seleccionados"', ic: ico('sit'), n: 'Sentada', d: 'Solo con manifestantes o animación seleccionados.', w: 'Solo manifestantes o animación' });
+      if (own.length > 1) slot[13] = C({ a: 'data-pop="dep"', ic: ico('deploy'), n: 'Despliegue', d: 'Coloca a los grupos seleccionados en cordón, tenaza, retaguardia o en una disposición tuya.' });
       const A = (one ? T1 : UNIT_TYPES[own[0].type]).ability, cdv = one ? (one.abilityCD > 0 ? Math.ceil(one.abilityCD) + ' s' : one.abilityT > 0 ? 'activa' : '') : '', au = own.every(q => q.autoAbil);
       slot[10] = C({ a: 'data-act="ability"', ic: ico('abil'), n: A.name, d: A.desc, c: 'Clic derecho: automática ' + (au ? '(activada)' : '(desactivada)'), k: kn('ability'), cls: 'gold' + (au ? ' auto' : '') + (one && one.abilityCD > 0 ? ' dis' : ''), x: (cdv ? `<span class="kcd">${cdv}</span>` : '') + (au ? '<span class="kau">AUTO</span>' : '') });
       if (one && T1.ability2) slot[11] = C({ a: 'data-act="ability2"', ic: ico('fire'), n: T1.ability2.name, d: T1.ability2.desc, c: T1.ability2.cost + ' ' + resM, k: kn('ability2'), cls: 'gold' + ((one.ability2CD || 0) > 0 ? ' dis' : ''), x: (one.ability2CD || 0) > 0 ? `<span class="kcd">${Math.ceil(one.ability2CD)} s</span>` : '' });
-      if (own.some(q => UNIT_TYPES[q.type].builder)) slot[12] = C({ a: 'data-act="build"', ic: ico('build'), n: 'Construir', d: 'Barricadas y puestos. Los levantan los constructores.', k: kn('build') });
-      slot[13] = C({ a: 'data-rally="1"', ic: ico('flag'), n: 'Punto de reunión', d: 'Los grupos nuevos van allí solos. Clic derecho en el mapa lo quita.', k: kn('rally'), cls: F.rally ? 'on' : '' });
-      slot[14] = C({ a: 'data-pop="rec"', ic: ico('plus'), n: P === 'rev' ? 'Asamblea: incorporar grupos' : 'Jefatura: incorporar, protocolo y dron', d: 'Abre la página del bando sin perder la selección.', k: kn('recruit') });
+      if (!own.some(q => UNIT_TYPES[q.type].builder)) slot[12] = C({ a: 'data-why="Solo los constructores y Logística levantan estructuras"', ic: ico('build'), n: 'Construir', d: 'Barricadas y puestos: los levantan los constructores (revuelta) y Logística (policía).', w: P === 'rev' ? 'Solo constructores' : 'Solo Logística' });
+      else slot[12] = C({ a: 'data-act="build"', ic: ico('build'), n: 'Construir', d: 'Barricadas y puestos. Los levantan los constructores.', k: kn('build') });
+      if (own.length <= 1) slot[13] = C({ a: 'data-why="Selecciona dos o más grupos para desplegarlos juntos"', ic: ico('deploy'), n: 'Despliegue', d: 'Coloca a varios grupos en cordón, tenaza o retaguardia. Selecciona dos o más grupos.', w: 'Selecciona varios grupos' });
+      if (slot[5] && /pmarcha/.test(slot[5])) slot[14] = C({ a: 'data-pop="form"', ic: ico('form'), n: 'Formación y postura', s: 'Formación', d: 'Con manifestantes, Formación y Postura pasan aquí: en su sitio están las propuestas a la asamblea.' });
     }
     const grid = `<div class="cph">${page}</div><div class="cgrid">${slot.map(s => s || '<span class="cb0"></span>').join('')}</div>`;
     $('bottomPanel').classList.toggle('fac-pol', P === 'pol');
-    patchHTML($('selPanel'), card); patchHTML($('cmdCard'), grid); UI.cardTip();
+    patchHTML($('selPanel'), card); patchHTML($('cmdCard'), grid); UI.facBar(); UI.cardTip();
   },
   refreshObjectives() {
     if (!G) return; const P = G.cfg.faction;
@@ -6767,7 +6807,7 @@ const Menus = {
   settings() {
     const v = Settings.v; const chk = (k, l) => `<label class="chk"><input type="checkbox" data-set="${k}" ${v[k] ? 'checked' : ''}> ${l}</label>`;
     const el = Menus.show(Menus.header('Ajustes') + `<div class="cols"><div>
-      ${chk('lowFx', 'Reducir efectos (menos partículas, humo y fuego)')}${chk('cb', 'Modo daltonismo (moral en azul, amarillo y naranja; avisos con símbolos)')}${chk('calmCam', 'Reducir movimiento de cámara (sin desplazamiento por bordes)')}${chk('director', 'Cámara de director en espectador y repeticiones')}${chk('moments', 'Momentos destacados (un instante de cámara lenta en lo importante)')}${chk('music', 'Música de tensión (por capas, según cómo vaya la jornada)')}${chk('edge', 'Mover la cámara al llevar el ratón al borde')}
+      ${chk('lowFx', 'Reducir efectos (menos partículas, humo y fuego)')}${chk('cb', 'Modo daltonismo (moral en azul, amarillo y naranja; avisos con símbolos)')}${chk('calmCam', 'Reducir movimiento de cámara (sin desplazamiento por bordes)')}${chk('btnText', 'Botones de órdenes con texto (además del icono)')}${chk('director', 'Cámara de director en espectador y repeticiones')}${chk('moments', 'Momentos destacados (un instante de cámara lenta en lo importante)')}${chk('music', 'Música de tensión (por capas, según cómo vaya la jornada)')}${chk('edge', 'Mover la cámara al llevar el ratón al borde')}
       ${chk('fog', 'Mostrar zonas fuera de la vista de tu facción')}${chk('sectors', 'Mostrar color y bordes de sectores')}${chk('labels', 'Etiquetas de todos los grupos')}${chk('fps', 'Panel de rendimiento (FPS y entidades) · F3')}
       ${chk('autoPause', 'Pausa automática ante avisos importantes (te atacan, un grupo está a punto de dispersarse, pierdes un sector)')}${chk('tips', 'Consejos las primeras veces que pasa algo')}${chk('areas', 'Mostrar el área que ocupa cada grupo')}${chk('mute', 'Silenciar el sonido · M')}
       <label>Idioma · Hizkuntza <select id="sLang" data-noi18n><option value="es"${v.lang !== 'eu' ? ' selected' : ''}>Castellano</option><option value="eu"${v.lang === 'eu' ? ' selected' : ''}>Euskara</option></select></label>
@@ -7121,6 +7161,10 @@ function privatePatios(md) {
 // Lo que no está en la lista se queda en castellano.
 // =====================================================================
 const EU = {
+  'Arrestos': 'Atxiloketak',
+  'Asamblea': 'Batzarra', 'Jefatura': 'Buruzagitza', 'Incorporar': 'Batu', 'Incorporar grupos': 'Taldeak batu', 'Incorporar unidades': 'Unitateak batu', 'Mover': 'Mugitu', 'Atacar': 'Eraso', 'Mantener': 'Eutsi', 'Detener': 'Gelditu', 'Reagrupar': 'Berrelkartu', 'Formación': 'Formazioa', 'Postura': 'Jarrera', 'Proponer': 'Proposatu', 'Resistir': 'Eutsi', 'Dividir': 'Zatitu', 'Fusionar': 'Batu', 'Diluirse': 'Urtu', 'Detenciones': 'Atxiloketak', 'Sentada': 'Eserialdia', 'Levantarse': 'Altxatu', 'Despliegue': 'Hedapena', 'Construir': 'Eraiki', 'Reunión': 'Bilgunea', 'Convocar': 'Deitu', 'Refuerzos': 'Indargarriak', 'Dron': 'Dronea', 'Aviso': 'Abisua', 'Escalar': 'Igo', 'Rebajar': 'Jaitsi', 'Volver': 'Itzuli', 'Guardar': 'Gorde',
+  'Solo con manifestantes o animación seleccionados': 'Manifestariak edo animazioa hautatuta bakarrik', 'Selecciona dos o más grupos para desplegarlos juntos': 'Hautatu bi talde edo gehiago batera hedatzeko', 'Solo los constructores y Logística levantan estructuras': 'Eraikitzaileek eta Logistikak bakarrik altxatzen dituzte egiturak', 'Dividir: selecciona un solo grupo de 4 o más. Fusionar: selecciona varios del mismo tipo': 'Zatitu: hautatu 4 edo gehiagoko talde bakar bat. Batu: hautatu mota bereko hainbat',
+  'Botones de órdenes con texto (además del icono)': 'Agindu-botoiak testuarekin (ikonoaz gain)', 'Acción del bando: convocar (revuelta) o refuerzos (policía)': 'Aldearen ekintza: deitu (matxinada) edo indargarriak (polizia)', 'Formación y postura': 'Formazioa eta jarrera',
   // campaña de ciudad: decisiones entre días
   'Hay # detenidos de días anteriores y la caja da para una cosa.': 'Aurreko egunetako # atxilotu daude eta kutxak gauza baterako ematen du.',
   'Los detenidos salen y no hay gastos legales mañana, pero no queda dinero para material.': 'Atxilotuak ateratzen dira eta bihar ez dago lege-gasturik, baina ez da dirurik geratzen materialerako.', '+30 de material para barricadas mañana; los gastos legales siguen.': '+30 material barrikadetarako bihar; lege-gastuek jarraitzen dute.',
@@ -7895,7 +7939,7 @@ const Arrive = {
     for (const s of pl) { if (stops.length >= 5) break; const nf = Nav.nearestFree(g, s.cx + 3, s.cy + 3, 6); if (nf && stops.every(q => dist(q.tx, q.ty, nf[0], nf[1]) > 25)) stops.push({ tx: nf[0], ty: nf[1], name: 'el metro de ' + s.name.replace(/ · \d+$/, ''), metro: true }); }
     for (const s of stops) { s.x = (s.tx + .5) * TILE; s.y = (s.ty + .5) * TILE; s.pool = 0; }
     g.arr = { stops, acc: 0, convT: 0, cx: 0, cy: 0, convCD: 0, flows: [], pools: [], total: 0, noteT: -99 };
-    if (g.cfg.mission && g.cfg.faction === 'rev') Sim.note(g, 'Irá llegando gente por los accesos (▸) y el metro (M). Con Convocar, en la página de la Asamblea, la llamas a donde la necesites', 'info', 'rev'); },
+    if (g.cfg.mission && g.cfg.faction === 'rev') Sim.note(g, 'Irá llegando gente por los accesos (▸) y el metro (M). Con Convocar (barra de la Asamblea, a la derecha, o tecla K) la llamas a donde la necesites', 'info', 'rev'); },
   rate(g) { const A = g.arr, M = City.moment(g); let r = ARR.base * M.k * Opinion.revMult(g) * Phase.recruitMult(g) * Quick.recruitMult(g) * (1 + 0.05 * Math.min(8, sectorsOwned(g, 'rev'))) * Pulso.arrK(g);
     if (A.convT > g.t) r *= ARR.convK; if (Protocol.warned(g)) r *= 0.5; if (g.esc && g.esc.lvl >= 3) r *= 0.8; // el miedo también cuenta
     return r; },
@@ -8746,7 +8790,7 @@ TIPS.closed = '<b>Accesos cortados:</b> con una unidad de policía delante de un
 TIPS.sit = '<b>Sentada:</b> la gente se sienta en el sitio. No golpea, la empujan mucho menos y cuenta más para el sector. Si la policía carga contra una sentada, la opinión pública se le vuelve en contra. Cualquier orden de moverse la levanta.';
 TIPS.drift = '<b>La masa se deja llevar:</b> un grupo de manifestantes sin órdenes no se queda quieto en mitad de la calle: se acerca a lo que pasa (cámaras, puntos calientes, convocatorias, un jaleo). En el corazón de un sector propio, o con la orden Mantener (H), se queda donde está.';
 TIPS.rumorNet = '<b>Información sin confirmar:</b> lo que llega por redes (o por la emisora) no siempre es cierto. Compruébalo antes de mover a toda tu gente.';
-TIPS.arrive = '<b>La gente llega sola</b> por los accesos (▸) y las paradas de metro (M), más en hora punta y con la opinión a favor, y se une al grupo de manifestantes más cercano. Con <b>Convocar</b> (en la página de la Asamblea) la llamas a un punto: si allí no hay nadie, se forma un grupo espontáneo.';
+TIPS.arrive = '<b>La gente llega sola</b> por los accesos (▸) y las paradas de metro (M), más en hora punta y con la opinión a favor, y se une al grupo de manifestantes más cercano. Con <b>Convocar</b> (barra de la Asamblea, a la derecha, o tecla K) la llamas a un punto: si allí no hay nadie, se forma un grupo espontáneo.';
 const Tips = {
   _s: null,
   seen() { return Tips._s || (Tips._s = Store.get('tipsSeen', {})); },
@@ -9155,7 +9199,7 @@ es: `<h1>MATXINADA · Instrucciones</h1>
 <h3>La gente llega sola</h3>
 <ul><li>En modo libre (complejidad Completo), partida rápida y supervivencia, la gente <b>llega</b> por los accesos del barrio (cartel ▸) y las paradas de metro (cartel M), más en hora punta, con transporte, de día y con la opinión a favor; menos con lluvia, de noche, tras un aviso de disolución o con la policía cargando. Se une al grupo de manifestantes más cercano.</li>
 <li>Si no hay ningún grupo cerca, se queda esperando («N esperando»). Cuando se juntan bastantes y hay coordinación libre, se forma un <b>grupo espontáneo</b>. Si nadie se junta con ella, acaba yéndose.</li>
-<li><b>Convocar</b> (página de la Asamblea): llamas a la gente a un punto durante 2 minutos (30 apoyo, cada 150 s). Llega mucha más y va hacia allí. La policía se entera por las redes.</li>
+<li><b>Convocar</b> (barra de la Asamblea, a la derecha, o tecla K): llamas a la gente a un punto durante 2 minutos (30 apoyo, cada 150 s). Llega mucha más y va hacia allí. La policía se entera por las redes.</li>
 <li><b>Policía:</b> las unidades salen de una comisaría y tardan <b>entre 12 y 30 s</b> en llegar (verás «~20s», una estimación). Se pueden pedir varias a la vez. Cuanto mayor es la protesta, más dotación llega. Tras unas horas de turno, una unidad se cansa y no se recupera hasta que la releva Logística con su habilidad <i>Relevo</i>.</li></ul>
 <h3>Influir más que mandar</h3>
 <ul><li>Un grupo de manifestantes <b>sin órdenes</b> se acerca a lo que pasa: un punto caliente, una convocatoria, las cámaras o un enfrentamiento. En el corazón de un sector propio, o con <b>Mantener (H)</b>, se queda quieto.</li>
@@ -9179,7 +9223,7 @@ es: `<h1>MATXINADA · Instrucciones</h1>
 <h3>Policía frente a la multitud</h3>
 <ul><li><b>Avance en línea</b> (página de Despliegue, con varios grupos): se colocan en cordón y avanzan juntos al paso del más lento, sin que se rompa el frente.</li>
 <li><b>Accesos cortados:</b> una unidad parada delante de un acceso (▸) o una parada de metro (M) impide que la gente entre por ahí (el cartel se tacha). Llega menos gente, pero la opinión pública se inclina poco a poco a favor de la revuelta.</li>
-<li><b>Refuerzos de otra comisaría</b> (página de Jefatura): 90 de presupuesto, cada 4 minutos. Llegan tres unidades de agentes en unos 45 s, que no ocupan mando durante 5 minutos. La revuelta se entera.</li></ul>
+<li><b>Refuerzos de otra comisaría</b> (barra de Jefatura, a la derecha, o tecla K): 90 de presupuesto, cada 4 minutos. Llegan tres unidades de agentes en unos 45 s, que no ocupan mando durante 5 minutos. La revuelta se entera.</li></ul>
 <h3>Leer la jornada</h3>
 <ul><li>Arriba del panel de <b>Objetivos</b> hay un gráfico de afluencia: la línea es la gente en la calle, y las barras, cuánta llega (verde) y cuánta se va (rojo) cada 10 s, con el ritmo actual.</li>
 <li>Unos 25 s después de cada rumor llega la confirmación: «confirmado» o «era falso».</li></ul>
@@ -9191,6 +9235,9 @@ es: `<h1>MATXINADA · Instrucciones</h1>
 <li>La normalidad sube con los sectores de la policía, con poca gente en la calle y con la opinión en contra.</li>
 <li>Lo que pasa ante la prensa empuja una u otra: todo lo que mueve la opinión a favor de la revuelta suma presión; lo que la mueve en contra, normalidad.</li>
 <li>Con la condición de victoria <b>Presión política</b> (la que viene por defecto en modo libre, partida rápida y campaña de ciudad): a 100 de presión, <b>concesión</b>; a 100 de normalidad, <b>la protesta se desmoviliza</b> (si la ciudad está con la revuelta, es una <b>victoria pírrica</b>). Si se acaba el tiempo: <b>negociación a medias</b> si hay más presión, o <b>sin acuerdo</b>.</li></ul>
+<h2>Los botones</h2>
+<p>La <b>tarjeta de órdenes</b> (abajo a la izquierda) tiene siempre el mismo orden. Primera fila, moverse: Mover · Atacar · Mantener · Detener · Reagrupar. Segunda fila, la gente: Formación o Proponer · Postura o Resistir · Dividir · Diluirse o Arrestos · Sentada. Tercera fila, lo especial: habilidades · Construir · Despliegue. Si algo no se puede hacer con lo que tienes seleccionado, el botón sale en gris y al pulsarlo te dice por qué. La letra amarilla de la esquina es su tecla.</p>
+<p>A la derecha está la barra del bando (<b>Asamblea</b> o <b>Jefatura</b>), siempre visible: Convocar o Refuerzos (tecla <b>K</b>), Punto de reunión, Dron, Aviso de disolución e Incorporar. Con manifestantes seleccionados, las teclas de Formación y Postura (V y P) proponen marcha y resistir a la asamblea. Si prefieres solo iconos, en Ajustes puedes quitar el texto de los botones.</p>
 <h2>Cada reivindicación se juega distinto</h2>
 <ul><li><b>Desahucios:</b> dos sectores tienen un portal amenazado (rótulo PORTAL). Cada uno que controle la revuelta suma presión; si son de la policía, normalidad. A media jornada llega la <b>comitiva judicial</b>: si la policía controla ese portal en 2 minutos, el desahucio se ejecuta.</li>
 <li><b>Ambulatorio:</b> cada herido de la revuelta indigna a la ciudad y suma presión. A media jornada, el personal sanitario sale con sus batas y se suma.</li>
@@ -9615,6 +9662,9 @@ eu: `<h1>MATXINADA · Argibideak</h1>
 <li>Normaltasuna igotzen da poliziaren sektoreekin, kalean jende gutxi dagoenean eta iritzia kontra dagoenean.</li>
 <li>Prentsaren aurrean gertatzen denak bata edo bestea bultzatzen du.</li>
 <li><b>Presio politikoa</b> garaipen-baldintzarekin (modu librean, partida azkarrean eta hiriko kanpainan lehenetsia): presioa 100era iristean, <b>emakida</b>; normaltasuna 100era iristean, <b>protesta desmobilizatzen da</b> (hiria matxinadaren alde badago, <b>garaipen pirrikoa</b>). Denbora amaitzen bada: <b>erdizkako negoziazioa</b> presio gehiago badago, edo <b>akordiorik ez</b>.</li></ul>
+<h2>Botoiak</h2>
+<p><b>Aginduen txartelak</b> (behean ezkerrean) beti ordena bera du. Lehen errenkada, mugitzea: Mugitu · Eraso · Eutsi · Gelditu · Berrelkartu. Bigarrena, jendea: Formazioa edo Proposatu · Jarrera edo Eutsi · Zatitu · Urtu edo Atxiloketak · Eserialdia. Hirugarrena, berezia: trebetasunak · Eraiki · Hedapena. Hautatutakoarekin zerbait ezin bada egin, botoia grisez agertzen da eta sakatzean zergatik esaten dizu. Ertzeko letra horia bere tekla da.</p>
+<p>Eskuinean aldearen barra dago (<b>Batzarra</b> edo <b>Buruzagitza</b>), beti ikusgai: Deitu edo Indargarriak (<b>K</b> tekla), Bilgunea, Dronea, Desegiteko abisua eta Batu. Manifestariak hautatuta, Formazioaren eta Jarreraren teklek (V eta P) martxa eta eustea proposatzen diote batzarrari. Ikonoak bakarrik nahi badituzu, Ezarpenetan botoietako testua ken dezakezu.</p>
 <h2>Aldarrikapen bakoitza desberdin jokatzen da</h2>
 <ul><li><b>Etxegabetzeak:</b> bi sektorek atari mehatxatu bat dute (PORTAL errotulua). Matxinadak kontrolatzen duen bakoitzak presioa batzen du; poliziarenak badira, normaltasuna. Egunaren erdian <b>epaitegiko batzordea</b> iristen da: poliziak atari hori 2 minututan kontrolatzen badu, etxegabetzea egiten da.</li>
 <li><b>Anbulatorioa:</b> matxinadaren zauritu bakoitzak hiria haserretzen du eta presioa batzen du. Egunaren erdian, osasun-langileak txabusinekin irteten dira.</li>
@@ -9681,7 +9731,7 @@ const CODEX = {
   abogada: { es: ['Abogada', 'Saca a un detenido de comisaría cada minuto y medio. En la campaña de ciudad rebaja los gastos legales.'], eu: ['Abokatua', 'Minutu eta erdiro atxilotu bat ateratzen du komisariatik. Hiriko kanpainan lege-gastuak murrizten ditu.'], see: ['detenciones'] },
   delegacion: { es: ['Delegación del Gobierno', 'Manda directrices a la policía: no cargar un rato, que no haya concentración ante su sede, despejar una calle o evitar cargas ante la prensa. Cumplirlas: +50 de presupuesto y normalidad. Saltárselas: −30, menos moral y presión para la revuelta.'], eu: ['Gobernuaren Ordezkaritza', 'Poliziari jarraibideak bidaltzen dizkio. Betetzean: +50 aurrekontu eta normaltasuna. Ez betetzean: −30, moral gutxiago eta presioa matxinadarentzat.'], see: ['normalidad'] },
   llegada: { es: ['Llegada de gente', 'La gente no se compra: llega sola por los accesos (▸) y las paradas de metro (M), más en hora punta, con la opinión a favor y con más sectores tuyos. Se une al grupo de manifestantes más cercano o forma uno espontáneo. La policía puede cortar accesos poniéndose delante.'], eu: ['Jendearen etorrera', 'Jendea ez da erosten: berez iristen da sarbideetatik (▸) eta metro-geltokietatik (M). Gertuen dagoen manifestari-taldeari batzen zaio edo talde berezko bat sortzen du.'], see: ['convocar', 'masa'] },
-  convocar: { es: ['Convocar', 'En la página de la Asamblea: llamas a la gente a un punto durante dos minutos. Llega más deprisa y va directa allí. Cuesta apoyo y la policía se entera.'], eu: ['Deitu', 'Batzarraren orrian: jendea puntu batera deitzen duzu bi minutuz. Azkarrago iristen da eta zuzenean hara doa. Babesa kostatzen du eta polizia jakinaren gainean jartzen da.'], see: ['llegada'] },
+  convocar: { es: ['Convocar', 'En la barra de la Asamblea (a la derecha) o con la tecla K: llamas a la gente a un punto durante dos minutos. Llega más deprisa y va directa allí. Cuesta apoyo y la policía se entera.'], eu: ['Deitu', 'Batzarraren barran (eskuinean) edo K teklarekin: jendea puntu batera deitzen duzu bi minutuz. Azkarrago iristen da eta zuzenean hara doa. Babesa kostatzen du eta polizia jakinaren gainean jartzen da.'], see: ['llegada'] },
   masa: { es: ['Masa', 'Solo una parte de la gente de un grupo se simula una a una; el resto es la masa que ocupa la calle detrás. Una masa grande avanza más despacio en calles estrechas y frena a quien se mete dentro.'], eu: ['Jendetza', 'Taldeko jendearen zati bat bakarrik simulatzen da banan-banan; gainerakoa atzean kalea betetzen duen jendetza da.'], see: ['llegada'] },
   sentada: { es: ['Sentada', 'La gente se sienta: no golpea, la empujan mucho menos, cuenta más para el sector y sube la presión. Cargar contra una sentada sale muy caro en opinión.'], eu: ['Eserialdia', 'Jendea esertzen da: ez du jotzen, askoz gutxiago bultzatzen dute, sektorearentzat gehiago balio du eta presioa igotzen du.'], see: ['presion', 'opinion'] },
   moral: { es: ['Moral y cohesión', 'La moral (barra verde) decide si un grupo aguanta, vacila o se dispersa. La cohesión (barra azul), lo bien que se mantiene junto y lo rápido que corren las órdenes. Encima del grupo se ve qué las mueve.'], eu: ['Morala eta kohesioa', 'Moralak erabakitzen du talde batek eusten dion, zalantzan dagoen edo sakabanatzen den. Kohesioak, zenbat irauten duen elkarrekin eta aginduak zein azkar doazen.'], see: ['asamblea'] },
@@ -9719,7 +9769,7 @@ const Codex = {
 };
 // ayuda: lo esencial primero; cada apartado se abre y se cierra; los cambios de versiones anteriores, al final
 const HELP_GROUPS = {
-  esencial: ['Qué es', 'Zer da', 'Controles', 'Kontrolak', 'Presión política y reivindicación', 'Presio politikoa eta aldarrikapena', 'Cada reivindicación se juega distinto', 'Aldarrikapen bakoitza desberdin jokatzen da', 'La asamblea', 'Batzarra', 'Antes de cargar', 'Kargatu aurretik', 'Revuelta', 'Matxinada (Revuelta)', 'Policía', 'Polizia (Policía)', 'Sectores y barrios', 'Sektoreak eta auzoak', 'Cómo se gana', 'Nola irabazi', 'La pausa táctica', 'Eten taktikoa', 'Los grupos', 'Taldeak', 'Consejos', 'Aholkuak', 'Personajes', 'Pertsonaiak', 'Delegación del Gobierno', 'Gobernuaren Ordezkaritza'],
+  esencial: ['Qué es', 'Zer da', 'Controles', 'Kontrolak', 'Los botones', 'Botoiak', 'Presión política y reivindicación', 'Presio politikoa eta aldarrikapena', 'Cada reivindicación se juega distinto', 'Aldarrikapen bakoitza desberdin jokatzen da', 'La asamblea', 'Batzarra', 'Antes de cargar', 'Kargatu aurretik', 'Revuelta', 'Matxinada (Revuelta)', 'Policía', 'Polizia (Policía)', 'Sectores y barrios', 'Sektoreak eta auzoak', 'Cómo se gana', 'Nola irabazi', 'La pausa táctica', 'Eten taktikoa', 'Los grupos', 'Taldeak', 'Consejos', 'Aholkuak', 'Personajes', 'Pertsonaiak', 'Delegación del Gobierno', 'Gobernuaren Ordezkaritza'],
   modos: ['Menú principal', 'Menu nagusia', 'Dos jugadores', 'Bi jokalari', 'En línea 1 contra 1 (beta)', 'Linean 1 baten aurka (beta)', 'Escenarios propios', 'Neure agertokiak', 'Banco de pruebas', 'Proba-bankua', 'Mapas reales', 'Benetako mapak', 'Misiones nuevas', 'Misio berriak', 'Escuela 6 y 7', 'Eskola 6 eta 7', 'Guardar', 'Gordetzea', 'Repeticiones y espectador', 'Errepikapenak eta ikuslea', 'Interfazearen hizkuntza', 'Resumen final', 'Amaierako laburpena'],
   historial: ['Novedades', 'Berrikuntzak', 'Más cerca de una calle real', 'Benetako kaletik hurbilago', 'Lo que se ha quitado', 'Kendu dena', 'Menos microgestión', 'Mikrokudeaketa gutxiago', 'Sonido', 'Soinua', 'Móvil', 'Mugikorra'],
 };

@@ -239,6 +239,13 @@ const FONT3 = (() => {
 })();
 // iconos de trazo de la interfaz (24×24)
 const ICONS = {
+  megafono: '<path d="M3 10v4h3l8 5V5l-8 5z"/><path d="M17 9a4 4 0 0 1 0 6M19.5 6.5a7.5 7.5 0 0 1 0 11"/>',
+  megapol: '<path d="M3 10v4h3l8 5V5l-8 5z"/><path d="M19 7v6M19 16.5v.5"/>',
+  vote: '<path d="M8 21v-5l-3-3V8.5a1.5 1.5 0 0 1 3 0V12V5.5a1.5 1.5 0 0 1 3 0V12V4.5a1.5 1.5 0 0 1 3 0V12V6.5a1.5 1.5 0 0 1 3 0V16l-2 5z"/>',
+  arms: '<circle cx="6" cy="5" r="2"/><circle cx="12" cy="5" r="2"/><circle cx="18" cy="5" r="2"/><path d="M6 8v7M12 8v7M18 8v7M3 11h18M4 21l2-6 2 6M10 21l2-6 2 6M16 21l2-6 2 6"/>',
+  van: '<path d="M2 16V7h12v9M14 10h4l3 3v3h-7"/><circle cx="6" cy="17" r="2"/><circle cx="17" cy="17" r="2"/><path d="M5 10h3M6.5 8.5v3"/>',
+  rally: '<path d="M5 21V4h11l-2 3 2 3H5"/><path d="M13 17h8M18 14l3 3-3 3"/>',
+  sit: '<circle cx="8" cy="5" r="2"/><path d="M8 8v6h7l2 6M8 10l5 1M5 21h4"/>',
   loc: '<path d="M4 20V9l8-5 8 5v11z"/><path d="M10 20v-6h4v6"/>', loc_gazte: '<path d="M4 20V10l8-6 8 6v10z"/><path d="M9 20v-5h6v5M12 4v-2M10 2h4"/>', loc_sindi: '<path d="M5 21V5h10l-2 3 2 3H7"/><path d="M5 21h4"/>',
   loc_vecin: '<circle cx="8" cy="8" r="2.5"/><circle cx="16" cy="8" r="2.5"/><path d="M3 20c0-4 2-6 5-6s5 2 5 6M11 20c0-4 2-6 5-6s5 2 5 6"/>', loc_radio: '<path d="M12 21V11"/><circle cx="12" cy="9" r="2"/><path d="M7 5a7 7 0 0 0 0 8M17 5a7 7 0 0 1 0 8M4 3a11 11 0 0 0 0 12M20 3a11 11 0 0 1 0 12"/>',
   loc_smash: '<path d="M4 20l9-9M13 11l-3-3 5-5 6 6-5 5z"/>',
